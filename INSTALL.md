@@ -1,4 +1,4 @@
-# IT Management System - Installation Guide
+# TCGH Inventory Management System - Installation Guide
 
 ## Requirements
 - **Web Server**: Apache or Nginx
@@ -11,19 +11,17 @@
 1.  **Clone/Copy Files**
     - Copy all project files to your web server's root directory (e.g., `htdocs` or `www`).
 
-2.  **Database Setup**
-    - Create a new MySQL database named `it_management_system`.
-    - There is no `schema.sql` in this repository. Apply the schema by logging in as an administrator and visiting
-      `http://localhost/IT%20Management%20System/public/update_db.php`.
-      This page is idempotent - it checks for each column, index and table before creating it, so it is safe to run more than once.
-    - *Note:* `update_db.php` is a migration page, not a from-scratch installer. It adds missing columns, indexes and
-      auxiliary tables to an existing `users` / `assets` schema, so those base tables must already exist.
+2.  **Database Setup (fresh install)**
+    - Import the schema — it creates the `it_management_system` database and all 16 tables:
+      `mysql -u root -p < database/schema.sql`
+    - It is idempotent (`CREATE TABLE IF NOT EXISTS`), so re-running it on an existing install only fills in missing tables.
+    - For column-level migrations on an existing database, log in as admin and visit `public/update_db.php` (also idempotent).
     - *No default administrator account is shipped.* Create the initial admin account directly in the database, choosing
       a password of at least 10 characters containing uppercase, lowercase, a number and a special character. This policy
-      is enforced by `is_password_strong()` in `includes/functions.php`.
+      is enforced by `is_password_strong()` in `includes/functions.php`. Store only a `password_hash()` value, never plaintext.
 
 3.  **Configuration**
-    - Create a `.env` file in the project root. It is not committed (see `.gitignore`); `config/env.php` reads it and
+    - Copy `.env.example` to `.env` in the project root and fill in real values. It is not committed (see `.gitignore`); `config/env.php` reads it and
       `config/database.php` falls back to its built-in defaults for any key you omit.
     - Set at least `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`. Also set `APP_KEY` (used by `encrypt_data()` /
       `decrypt_data()`) and `CRON_SECRET` (guards the endpoints under `public/cron/`) to long random values.
@@ -60,7 +58,9 @@
     - Restrict access to the `config/` directory via `.htaccess`.
 
 ## Features
-- **Ticketing**: Submit, track, and resolve IT support tickets.
-- **Inventory**: Manage IT assets, track status, and generate QR codes.
-- **Staff Management**: Manage IT staff profiles and roles.
-- **Reporting**: View analytics and export ticket data.
+- **Inventory**: Manage IT assets/equipment, categories, status lifecycle, QR labels, import/export.
+- **Consumables**: Stock levels, add/deduct logs, low-stock alerts, forecasting, reorder planning.
+- **Accountability**: Asset assignment, signing and tally per personnel/department.
+- **Stock Movements & Locations**: Unified movement ledger; assets grouped by department/room.
+- **Staff & Users**: Staff profiles, roles/privileges.
+- **Reporting**: Inventory analytics, audit logs, CSV exports, database backup.

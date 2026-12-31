@@ -27,7 +27,22 @@ function clean_input($data, $type = 'string')
 
 function esc($data)
 {
-    return htmlspecialchars($data, ENT_QUOTES, 'UTF-8');
+    return htmlspecialchars((string) ($data ?? ''), ENT_QUOTES, 'UTF-8');
+}
+
+/** Send baseline security headers (safe to call once per request). */
+function send_security_headers()
+{
+    if (headers_sent()) {
+        return;
+    }
+    header('X-Frame-Options: DENY');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
 }
 
 
@@ -151,7 +166,8 @@ function csrf_field()
 
 function verify_csrf()
 {
-    $token = $_POST['_csrf_token'] ?? '';
+    // Form field, or X-CSRF-Token header for JSON fetch() calls.
+    $token = $_POST['_csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
     if (!hash_equals(csrf_token(), $token)) {
         http_response_code(403);
         die('Security Error: Invalid request token. Please refresh the page and try again.');
@@ -266,7 +282,7 @@ function invalidate_all_other_sessions($pdo, $user_id, $current_session_id)
 function cleanup_inactive_sessions($pdo)
 {
     $stmt = $pdo->prepare("UPDATE user_sessions SET is_active = 0 WHERE last_activity < DATE_SUB(NOW(), INTERVAL 30 MINUTE)");
-    $stmt->execute($stmt);
+    $stmt->execute();
 }
 
 function clear_rate_limit($pdo, $action_key)
@@ -344,6 +360,21 @@ function has_role($role)
     return isset($_SESSION['role']) && $_SESSION['role'] === $role;
 }
 
+/** The only privilege strings the system recognises. */
+function allowed_privileges()
+{
+    return ['manage_assets', 'manage_consumables', 'edit_consumable_logs', 'view_reports'];
+}
+
+/** Drop anything not on the allow-list (prevents stored junk / XSS via audit log). */
+function sanitize_privileges($privileges)
+{
+    if (!is_array($privileges)) {
+        return [];
+    }
+    return array_values(array_intersect($privileges, allowed_privileges()));
+}
+
 function has_privilege($privilege)
 {
     if (has_role('admin')) {
@@ -390,6 +421,8 @@ function ip_whitelist_entries()
 
     $configured = env('IP_WHITELIST', '');
     if (trim($configured) === '') {
+        // Legacy TCGH LAN default kept for compatibility so existing installs
+        // are not locked out. Set IP_WHITELIST in .env, then remove this.
         $configured = '10.61.1.123,10.61.0.0/20';
     }
 
@@ -408,10 +441,11 @@ function is_ip_whitelisted()
     $whitelist = ip_whitelist_entries();
 
     
-    if (isset($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+    // Forwarded headers are client-spoofable: only honour them behind a
+    // trusted reverse proxy that overwrites them (TRUST_PROXY=1 in .env).
+    $trust_proxy = function_exists('env') && env('TRUST_PROXY', '') === '1';
+    if ($trust_proxy && isset($_SERVER['HTTP_X_FORWARDED_FOR'])) {
         $ip = trim(explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'])[0]);
-    } elseif (isset($_SERVER['HTTP_CLIENT_IP'])) {
-        $ip = $_SERVER['HTTP_CLIENT_IP'];
     } else {
         $ip = $_SERVER['REMOTE_ADDR'] ?? '';
     }
@@ -486,12 +520,37 @@ function check_remember_me($pdo)
 
 function require_login()
 {
+    global $pdo;
     if (!is_logged_in()) {
-        global $pdo;
-        if (check_remember_me($pdo)) {
+        if (isset($pdo) && check_remember_me($pdo)) {
             return;
         }
         redirect('login.php');
+    }
+    // Revalidate against the DB so demotion / deactivation / soft-delete /
+    // "log out other sessions" take effect immediately, not at next login.
+    if (isset($pdo)) {
+        try {
+            $stmt = $pdo->prepare("SELECT role, privileges, status, deleted_at FROM users WHERE id = ?");
+            $stmt->execute([$_SESSION['user_id']]);
+            $fresh = $stmt->fetch();
+            $revoked = !$fresh || ($fresh['status'] ?? '') !== 'active' || !empty($fresh['deleted_at']);
+            if (!$revoked) {
+                $stmt = $pdo->prepare("SELECT is_active FROM user_sessions WHERE session_id = ?");
+                $stmt->execute([session_id()]);
+                $sess = $stmt->fetch();
+                $revoked = $sess && (int) $sess['is_active'] === 0;
+            }
+            if ($revoked) {
+                $_SESSION = [];
+                session_destroy();
+                redirect('login.php');
+            }
+            $_SESSION['role'] = $fresh['role'];
+            $_SESSION['privileges'] = sanitize_privileges(json_decode($fresh['privileges'] ?? '[]', true) ?: []);
+        } catch (Exception $e) {
+            error_log('Session revalidation failed: ' . $e->getMessage());
+        }
     }
 }
 
@@ -528,18 +587,14 @@ function time_ago($datetime)
 function get_status_badge($status)
 {
     switch ($status) {
-        case 'open':
-            return 'bg-primary';
-        case 'in_progress':
-            return 'bg-warning';
-        case 'resolved':
+        case 'working':
             return 'bg-success';
-        case 'closed':
-            return 'bg-secondary';
-        case 'urgent':
+        case 'repair':
+            return 'bg-warning';
+        case 'missing':
             return 'bg-danger';
-        case 'high':
-            return 'bg-orange';
+        case 'retired':
+            return 'bg-secondary';
         default:
             return 'bg-secondary';
     }
@@ -628,27 +683,16 @@ function send_email($to, $subject, $body)
         $status = 'FAILED: ' . $e->getMessage();
     }
 
-    $log_entry = "[" . date('Y-m-d H:i:s') . "] To: $to | Subject: $subject | Body: "
-        . str_replace(["\r", "\n"], ' ', $body) . " | Result: $status" . PHP_EOL;
+    // Never log the body: password-reset / verification mail contains codes.
+    $log_entry = "[" . date('Y-m-d H:i:s') . "] To: $to | Subject: $subject | Result: $status" . PHP_EOL;
     $log_file = __DIR__ . '/../logs/email.log';
     if (!is_dir(dirname($log_file))) {
-        @mkdir(dirname($log_file), 0777, true);
+        @mkdir(dirname($log_file), 0750, true);
     }
     @file_put_contents($log_file, $log_entry, FILE_APPEND);
 
     return (bool) $sent;
 }
-
-function get_pending_ticket_count($pdo)
-{
-    if (has_role('admin') || has_role('supervisor') || has_role('technician')) {
-        $stmt = $pdo->prepare("SELECT COUNT(*) FROM tickets WHERE status IN ('open', 'in_progress')");
-        $stmt->execute();
-        return $stmt->fetchColumn();
-    }
-    return 0;
-}
-
 
 function asset_url($path)
 {
@@ -666,6 +710,11 @@ function export_csv($filename, $headers, $rows)
     $output = fopen('php://output', 'w');
     fputcsv($output, $headers);
     foreach ($rows as $row) {
+        // Neutralise spreadsheet formula injection (=, +, -, @, tab, CR).
+        $row = array_map(function ($cell) {
+            $cell = (string) ($cell ?? '');
+            return preg_match('/^[=+\-@\t\r]/', $cell) ? "'" . $cell : $cell;
+        }, $row);
         fputcsv($output, $row);
     }
     fclose($output);
@@ -680,25 +729,63 @@ function get_dashboard_stats($pdo)
 
     if (file_exists($cache_file) && (time() - filemtime($cache_file) < $cache_ttl)) {
         $stats = json_decode(file_get_contents($cache_file), true);
-        if ($stats !== false) {
+        // Ignore a stale cache written by an older version of this function.
+        if (is_array($stats) && isset($stats['assets_total'], $stats['low_stock_count'])) {
             return $stats;
         }
     }
 
-    $open = (int)$pdo->query("SELECT COUNT(*) FROM tickets WHERE status IN ('open','in_progress')")->fetchColumn();
-    $urgent = (int)$pdo->query("SELECT COUNT(*) FROM tickets WHERE priority='urgent' AND status NOT IN ('resolved','closed')")->fetchColumn();
+    $assets_total = (int)$pdo->query("SELECT COUNT(*) FROM assets WHERE deleted_at IS NULL")->fetchColumn();
+    $by_status = $pdo->query("SELECT status, COUNT(*) AS c FROM assets WHERE deleted_at IS NULL GROUP BY status")
+        ->fetchAll(PDO::FETCH_KEY_PAIR);
+    $consumables_where = '';
+    try {
+        if ($pdo->query("SHOW COLUMNS FROM consumables LIKE 'deleted_at'")->rowCount() > 0) {
+            $consumables_where = ' WHERE deleted_at IS NULL';
+        }
+    } catch (Exception $e) {
+        $consumables_where = '';
+    }
+    $consumables_total = (int)$pdo->query("SELECT COUNT(*) FROM consumables" . $consumables_where)->fetchColumn();
+    $low_stock_count = (int)$pdo->query(
+        "SELECT COUNT(*) FROM consumables WHERE quantity <= min_quantity"
+        . ($consumables_where !== '' ? ' AND deleted_at IS NULL' : '')
+    )->fetchColumn();
     $staff_active = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role != 'admin' AND status = 'active'")->fetchColumn();
-    $assets_total = (int)$pdo->query("SELECT COUNT(*) FROM assets")->fetchColumn();
 
-    $prev_open = (int)$pdo->query("SELECT COUNT(*) FROM tickets WHERE status IN ('open','in_progress') AND created_at < DATE_SUB(NOW(), INTERVAL 7 DAY)")->fetchColumn();
-    $trend = $prev_open > 0 ? round((($open - $prev_open) / $prev_open) * 100, 1) : 0;
+    // Accountability columns are added by update_db.php; guard like
+    // get_low_stock_consumables() does for consumables.deleted_at.
+    $accountability_pending = 0;
+    try {
+        $has_due = $pdo->query("SHOW COLUMNS FROM assets LIKE 'accountability_due_date'")->rowCount() > 0;
+        $has_signed = $pdo->query("SHOW COLUMNS FROM assets LIKE 'accountability_signed_by'")->rowCount() > 0;
+        if ($has_due || $has_signed) {
+            $conds = [];
+            if ($has_due) {
+                $conds[] = "(accountability_due_date IS NOT NULL AND accountability_due_date < CURDATE())";
+            }
+            if ($has_signed) {
+                $conds[] = "accountability_signed_by IS NULL";
+            }
+            $accountability_pending = (int)$pdo->query(
+                "SELECT COUNT(*) FROM assets WHERE deleted_at IS NULL AND assigned_to IS NOT NULL AND ("
+                . implode(' OR ', $conds) . ")"
+            )->fetchColumn();
+        }
+    } catch (Exception $e) {
+        error_log("Dashboard accountability stat failed: " . $e->getMessage());
+    }
 
     $stats = [
-        'tickets_open' => $open,
-        'tickets_urgent' => $urgent,
-        'staff_active' => $staff_active,
         'assets_total' => $assets_total,
-        'trend' => $trend,
+        'assets_working' => (int)($by_status['working'] ?? 0),
+        'assets_repair' => (int)($by_status['repair'] ?? 0),
+        'assets_missing' => (int)($by_status['missing'] ?? 0),
+        'assets_retired' => (int)($by_status['retired'] ?? 0),
+        'consumables_total' => $consumables_total,
+        'low_stock_count' => $low_stock_count,
+        'accountability_pending' => $accountability_pending,
+        'staff_active' => $staff_active,
     ];
 
     @file_put_contents($cache_file, json_encode($stats));
@@ -745,52 +832,6 @@ function get_recent_activity($pdo, $limit = 8)
     return $stmt->fetchAll();
 }
 
-function get_sla_threshold_seconds($priority)
-{
-    $thresholds = [
-        'urgent' => 4 * 3600,
-        'high' => 24 * 3600,
-        'medium' => 3 * 24 * 3600,
-        'low' => 7 * 24 * 3600,
-    ];
-
-    return $thresholds[$priority] ?? (7 * 24 * 3600);
-}
-
-function get_sla_stats($pdo)
-{
-    $stmt = $pdo->query("SELECT id, priority, status, created_at, updated_at FROM tickets WHERE status IN ('open', 'in_progress')");
-    $tickets = $stmt->fetchAll();
-
-    $now = time();
-    $breached = 0;
-    $total = count($tickets);
-
-    foreach ($tickets as $ticket) {
-        $threshold = get_sla_threshold_seconds($ticket['priority']);
-        $created = strtotime($ticket['created_at']);
-        $age = $now - $created;
-
-        if ($age > $threshold) {
-            $breached++;
-        }
-    }
-
-    return [
-        'total_open' => $total,
-        'sla_breached' => $breached,
-        'sla_ok' => $total - $breached,
-        'sla_compliance' => $total > 0 ? round((($total - $breached) / $total) * 100, 1) : 100,
-    ];
-}
-
-function get_recent_tickets($pdo, $limit = 5)
-{
-    $stmt = $pdo->prepare("SELECT t.*, u.full_name as creator FROM tickets t JOIN users u ON t.user_id = u.id ORDER BY t.created_at DESC LIMIT :limit");
-    $stmt->bindValue(':limit', (int) $limit, PDO::PARAM_INT);
-    $stmt->execute();
-    return $stmt->fetchAll();
-}
 
 
 function get_asset_categories($pdo)
@@ -818,27 +859,58 @@ function get_asset_categories($pdo)
 
 function secure_upload($file, $target_dir, $max_size = 5242880)
 {
-    if ($file['error'] !== UPLOAD_ERR_OK) {
+    if (!isset($file['error']) || $file['error'] !== UPLOAD_ERR_OK) {
+        return false;
+    }
+    if (!isset($file['size']) || $file['size'] <= 0 || $file['size'] > $max_size) {
+        return false;
+    }
+    if (!is_uploaded_file($file['tmp_name'])) {
         return false;
     }
 
-    if ($file['size'] > $max_size) {
+    // Extension + MIME whitelist. Executables/scripts are never accepted,
+    // regardless of what the client claims the file is.
+    $allowed = [
+        'jpg'  => ['image/jpeg'],
+        'jpeg' => ['image/jpeg'],
+        'png'  => ['image/png'],
+        'gif'  => ['image/gif'],
+        'webp' => ['image/webp'],
+        'pdf'  => ['application/pdf'],
+        'txt'  => ['text/plain'],
+        'csv'  => ['text/csv', 'text/plain', 'application/csv'],
+        'doc'  => ['application/msword'],
+        'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip'],
+        'xls'  => ['application/vnd.ms-excel'],
+        'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip'],
+        'zip'  => ['application/zip', 'application/x-zip-compressed'],
+    ];
+    $ext = strtolower(pathinfo($file['name'] ?? '', PATHINFO_EXTENSION));
+    if (!isset($allowed[$ext])) {
+        return false;
+    }
+    $mime = function_exists('mime_content_type') ? mime_content_type($file['tmp_name']) : null;
+    if ($mime !== false && $mime !== null && !in_array($mime, $allowed[$ext], true)) {
         return false;
     }
 
-    $target_dir = __DIR__ . '/../uploads/';
-    if (!file_exists($target_dir)) {
-        mkdir($target_dir, 0755, true);
+    // Always store under uploads/ (outside public/), whatever the caller asked.
+    $base = realpath(__DIR__ . '/..') . DIRECTORY_SEPARATOR . 'uploads';
+    $target_dir = $base . DIRECTORY_SEPARATOR;
+    if (!is_dir($target_dir)) {
+        mkdir($target_dir, 0750, true);
+    }
+    // Block script execution if uploads/ is ever web-accessible.
+    $guard = $target_dir . '.htaccess';
+    if (!file_exists($guard)) {
+        @file_put_contents($guard, "Require all denied\nphp_admin_flag engine off\n");
     }
 
-    $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-    $safe_name = bin2hex(random_bytes(16)) . ($ext ? '.' . $ext : '');
-    $target_file = $target_dir . $safe_name;
-
-    if (move_uploaded_file($file['tmp_name'], $target_file)) {
+    $safe_name = bin2hex(random_bytes(16)) . '.' . $ext;
+    if (move_uploaded_file($file['tmp_name'], $target_dir . $safe_name)) {
         return $safe_name;
     }
-
     return false;
 }
 

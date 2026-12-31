@@ -263,6 +263,7 @@ $total_all_assets = $pdo->query("SELECT COUNT(*) FROM assets")->fetchColumn();
     </div>
     <div class="card-body">
         <form method="POST" action="accountability_sign.php" class="row g-3 align-items-end">
+            <?php csrf_field(); ?>
             <div class="col-md-4">
                 <label class="form-label text-white-50 small text-uppercase fw-bold">Personnel</label>
                 <select name="user_id" class="form-select form-select-sm bg-dark text-white border-secondary border-opacity-25" required>
@@ -270,7 +271,7 @@ $total_all_assets = $pdo->query("SELECT COUNT(*) FROM assets")->fetchColumn();
                     <?php
                     $users_list = $pdo->query("SELECT id, full_name, email FROM users WHERE status = 'active' ORDER BY full_name ASC")->fetchAll();
                     foreach ($users_list as $u) {
-                        echo "<option value='{$u['id']}'>{$u['full_name']} ({$u['email']})</option>";
+                        echo "<option value='" . (int) $u['id'] . "'>" . esc($u['full_name']) . " (" . esc($u['email']) . ")</option>";
                     }
                     ?>
                 </select>

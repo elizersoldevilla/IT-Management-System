@@ -80,7 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
-        $_SESSION['accountability_error'] = "An error occurred: " . $e->getMessage();
+        error_log("accountability_sign error: " . $e->getMessage()); $_SESSION['accountability_error'] = "An error occurred. Please try again.";
     }
 
     redirect('accountability_tally.php');

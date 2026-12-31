@@ -15,12 +15,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = clean_input($_POST['email']);
     $password = $_POST['password'];
     $full_name = clean_input($_POST['full_name']);
-    $role = validate_in($_POST['role'], ['staff', 'technician', 'supervisor', 'admin'], 'staff');
+    // Only an admin may grant admin/supervisor; supervisors manage staff/technician only.
+    $grantable_roles = has_role('admin') ? ['staff', 'technician', 'supervisor', 'admin'] : ['staff', 'technician'];
+    $role = validate_in($_POST['role'], $grantable_roles, 'staff');
     $position = clean_input($_POST['position']);
     $specialization = clean_input($_POST['specialization']);
     $contact_no = clean_input($_POST['contact_no']);
     $address = clean_input($_POST['address']);
-    $privileges = isset($_POST['privileges']) && is_array($_POST['privileges']) ? $_POST['privileges'] : [];
+    $privileges = sanitize_privileges($_POST['privileges'] ?? []);
     $privileges_json = json_encode($privileges);
 
 
@@ -133,8 +135,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="row g-3">
                 <?php
                 $available_privileges = [
-                    'view_tickets' => 'View Tickets',
-                    'create_tickets' => 'Create Tickets',
                     'manage_assets' => 'Manage IT Assets',
                     'manage_consumables' => 'Manage Consumables',
                     'edit_consumable_logs' => 'Edit Consumable Logs',

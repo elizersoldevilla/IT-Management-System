@@ -8,9 +8,22 @@ if (!has_role('admin') && !has_role('supervisor')) {
 
 if (isset($_POST['delete_id'])) {
     verify_csrf();
-    $id = $_POST['delete_id'];
-    $stmt = $pdo->prepare("DELETE FROM users WHERE id = ?");
-    $stmt->execute([$id]);
+    if (!has_role('admin')) {
+        http_response_code(403);
+        die('Access Denied. Admin only.');
+    }
+    $id = (int) $_POST['delete_id'];
+    if ($id !== (int) $_SESSION['user_id']) {
+        $stmt = $pdo->prepare("SELECT username, role FROM users WHERE id = ?");
+        $stmt->execute([$id]);
+        $victim = $stmt->fetch();
+        // Never hard-delete an admin account from here.
+        if ($victim && $victim['role'] !== 'admin') {
+            $stmt = $pdo->prepare("DELETE FROM users WHERE id = ?");
+            $stmt->execute([$id]);
+            log_action($pdo, $_SESSION['user_id'], 'DELETE_USER', "Hard-deleted User: {$victim['username']} ({$victim['role']})");
+        }
+    }
     echo "<script>window.location.href='users.php';</script>";
 }
 

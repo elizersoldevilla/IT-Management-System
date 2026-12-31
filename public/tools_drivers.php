@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../views/header.php';
 require_login();
 
-if (!has_privilege('manage_assets') && !has_privilege('view_tickets')) {
+if (!has_privilege('manage_assets')) {
     redirect('dashboard.php');
 }
 
@@ -24,6 +24,10 @@ if (!$system_resources_table_exists) {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
+    if (!has_privilege('manage_assets')) {
+        http_response_code(403);
+        die('Access Denied. Manage-assets privilege required.');
+    }
 
     if (isset($_POST['upload'])) {
         if (empty($_FILES['resource_file']['tmp_name']) || $_FILES['resource_file']['error'] !== UPLOAD_ERR_OK) {
@@ -32,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $saved = secure_upload($_FILES['resource_file'], __DIR__ . '/../uploads/');
             if ($saved) {
                 $name = clean_input($_POST['name']);
-                $category = clean_input($_POST['category']);
+                $category = validate_in($_POST['category'] ?? '', $resource_categories, 'Tool');
                 $version = clean_input($_POST['version']);
                 $description = clean_input($_POST['description']);
                 $related_asset_id = !empty($_POST['related_asset_id']) ? (int) $_POST['related_asset_id'] : null;
@@ -124,17 +128,6 @@ $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $resources = $stmt->fetchAll();
 
-echo '<div style="background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;margin-bottom:12px;font-family:monospace;font-size:12px;">';
-echo '<strong>DEBUG tools_drivers</strong><br>';
-echo 'Table exists: ' . ($system_resources_table_exists ? 'yes' : 'no') . '<br>';
-echo 'SQL: ' . htmlspecialchars($sql) . '<br>';
-echo 'Params: ' . htmlspecialchars(json_encode($params)) . '<br>';
-echo 'Total items: ' . htmlspecialchars((string)$total_items) . '<br>';
-echo 'Resources fetched: ' . count($resources) . '<br>';
-if ($resources) {
-    echo 'First resource: ' . htmlspecialchars($resources[0]['name'] ?? '') . ' | file=' . htmlspecialchars($resources[0]['file_path'] ?? '') . ' | deleted=' . htmlspecialchars($resources[0]['deleted_at'] ?? '') . '<br>';
-}
-echo '</div>';
 ?>
 
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">

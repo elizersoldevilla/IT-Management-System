@@ -34,7 +34,8 @@
 </script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        const notifDropdown = document.getElementById('notificationDropdown');
+        const escapeHtml = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+            const notifDropdown = document.getElementById('notificationDropdown');
         const notifList = document.getElementById('notif-list');
         const notifBadge = document.getElementById('notif-badge');
         const markAllBtn = document.getElementById('markAllRead');
@@ -63,9 +64,9 @@
                         notifList.innerHTML = list.map(n => {
                             const activeClass = n.is_read ? '' : 'bg-secondary bg-opacity-10';
                             return `<div class="dropdown-item small py-2 px-3 rounded mb-1 ${activeClass}" data-id="${n.id}" style="cursor:pointer;">
-                                <div class="text-white fw-medium">${n.title}</div>
-                                <div class="text-white-50 small" style="font-size:0.7rem;">${n.message}</div>
-                                <div class="text-secondary mt-1" style="font-size:0.65rem;">${n.time_ago}</div>
+                                <div class="text-white fw-medium">${escapeHtml(n.title)}</div>
+                                <div class="text-white-50 small" style="font-size:0.7rem;">${escapeHtml(n.message)}</div>
+                                <div class="text-secondary mt-1" style="font-size:0.65rem;">${escapeHtml(n.time_ago)}</div>
                             </div>`;
                         }).join('');
 
@@ -74,7 +75,7 @@
                                 const id = el.getAttribute('data-id');
                                 fetch('/IT Management System/public/api/notifications.php?action=mark_read', {
                                     method: 'POST',
-                                    headers: {'Content-Type': 'application/json'},
+                                    headers: {'Content-Type': 'application/json', 'X-CSRF-Token': '<?php echo csrf_token(); ?>'},
                                     body: JSON.stringify({id})
                                 }).then(() => {
                                     el.classList.remove('bg-secondary', 'bg-opacity-10');
@@ -100,7 +101,7 @@
                 markAllBtn.addEventListener('click', () => {
                     fetch('/IT Management System/public/api/notifications.php?action=mark_all_read', {
                         method: 'POST',
-                        headers: {'Content-Type': 'application/json'}
+                        headers: {'Content-Type': 'application/json', 'X-CSRF-Token': '<?php echo csrf_token(); ?>'}
                     }).then(() => {
                         if (notifBadge) notifBadge.classList.add('d-none');
                         loadNotifications();

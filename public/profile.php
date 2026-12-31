@@ -48,16 +48,16 @@ $stmt = $pdo->prepare("SELECT * FROM users WHERE id = ?");
 $stmt->execute([$user_id]);
 $user = $stmt->fetch();
 
-$stmt_created = $pdo->prepare("SELECT COUNT(*) FROM tickets WHERE user_id = ?");
-$stmt_created->execute([$user_id]);
-$stmt_resolved = $pdo->prepare("SELECT COUNT(*) FROM tickets WHERE user_id = ? AND status = 'resolved'");
-$stmt_resolved->execute([$user_id]);
+$stmt_assets = $pdo->prepare("SELECT COUNT(*) FROM assets WHERE assigned_to = ? AND deleted_at IS NULL");
+$stmt_assets->execute([$user_id]);
+$stmt_movements = $pdo->prepare("SELECT COUNT(*) FROM asset_history WHERE user_id = ?");
+$stmt_movements->execute([$user_id]);
 $stmt_last_login = $pdo->prepare("SELECT created_at FROM audit_logs WHERE user_id = ? AND action = 'LOGIN' ORDER BY created_at DESC LIMIT 1");
 $stmt_last_login->execute([$user_id]);
 
 $stats = [
-    'tickets_created' => $stmt_created->fetchColumn(),
-    'tickets_resolved' => $stmt_resolved->fetchColumn(),
+    'assets_assigned' => $stmt_assets->fetchColumn(),
+    'asset_movements' => $stmt_movements->fetchColumn(),
     'last_login' => $stmt_last_login->fetchColumn()
 ];
 
@@ -139,11 +139,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mfa_action'])) {
                 <div class="card border-0 bg-dark bg-opacity-50 h-100" data-tilt data-tilt-scale="1.02">
                     <div class="card-body d-flex align-items-center p-3">
                         <div class="rounded-circle bg-primary bg-opacity-10 p-3 me-3 text-primary">
-                            <i class="fas fa-ticket-alt fa-lg"></i>
+                            <i class="fas fa-desktop fa-lg"></i>
                         </div>
                         <div>
-                            <div class="h4 mb-0 fw-bold text-white"><?php echo $stats['tickets_created']; ?></div>
-                            <div class="small text-secondary">Tickets Created</div>
+                            <div class="h4 mb-0 fw-bold text-white"><?php echo $stats['assets_assigned']; ?></div>
+                            <div class="small text-secondary">Assets Assigned to Me</div>
                         </div>
                     </div>
                 </div>
@@ -155,8 +155,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mfa_action'])) {
                             <i class="fas fa-check-circle fa-lg"></i>
                         </div>
                         <div>
-                            <div class="h4 mb-0 fw-bold text-white"><?php echo $stats['tickets_resolved']; ?></div>
-                            <div class="small text-secondary">Resolved Issues</div>
+                            <div class="h4 mb-0 fw-bold text-white"><?php echo $stats['asset_movements']; ?></div>
+                            <div class="small text-secondary">Asset Movements Logged</div>
                         </div>
                     </div>
                 </div>

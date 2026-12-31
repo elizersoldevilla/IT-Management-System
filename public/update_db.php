@@ -208,6 +208,7 @@ try {
     echo "\n=== Database update completed successfully. ===\n";
 
 } catch (PDOException $e) {
-    die("Database Error: " . $e->getMessage() . "\n");
+    error_log('update_db error: ' . $e->getMessage());
+    die("Database update failed. Check the server error log.\n");
 }
 ?>

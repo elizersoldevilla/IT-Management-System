@@ -7,50 +7,25 @@ if (!has_privilege('view_reports')) {
 }
 
 
-$total_tickets = $pdo->query("SELECT COUNT(*) FROM tickets")->fetchColumn();
-$resolved_tickets = $pdo->query("SELECT COUNT(*) FROM tickets WHERE status = 'resolved' OR status = 'closed'")->fetchColumn();
-$resolution_rate = $total_tickets > 0 ? round(($resolved_tickets / $total_tickets) * 100, 1) : 0;
+$total_assets = (int) $pdo->query("SELECT COUNT(*) FROM assets WHERE deleted_at IS NULL")->fetchColumn();
+$working_assets = (int) $pdo->query("SELECT COUNT(*) FROM assets WHERE deleted_at IS NULL AND status = 'working'")->fetchColumn();
+$low_stock_count = (int) $pdo->query("SELECT COUNT(*) FROM consumables WHERE quantity <= min_quantity")->fetchColumn();
+$working_rate = $total_assets > 0 ? round(($working_assets / $total_assets) * 100, 1) : 0;
 
+$assets_by_category = $pdo->query("SELECT COALESCE(NULLIF(category, ''), 'Uncategorized') as category, COUNT(*) as count FROM assets WHERE deleted_at IS NULL GROUP BY category")->fetchAll();
 
-$tickets_by_category = $pdo->query("SELECT category, COUNT(*) as count FROM tickets GROUP BY category")->fetchAll();
+$assets_by_status = $pdo->query("SELECT status, COUNT(*) as count FROM assets WHERE deleted_at IS NULL GROUP BY status")->fetchAll();
 
-
-$tickets_by_priority = $pdo->query("SELECT priority, COUNT(*) as count FROM tickets GROUP BY priority")->fetchAll();
-
-
-$staff_performance = $pdo->query("
-    SELECT u.full_name, COUNT(t.id) as resolved_count 
-    FROM users u 
-    JOIN tickets t ON u.id = t.assigned_to 
-    WHERE t.status = 'resolved' OR t.status = 'closed' 
-    GROUP BY u.id 
-    ORDER BY resolved_count DESC 
-    LIMIT 5
-")->fetchAll();
-
-$sla_stats = get_sla_stats($pdo);
-
-$depreciation_data = $pdo->query("
-    SELECT 
-        id,
-        item_name,
-        category,
-        brand,
-        purchase_date,
-        warranty_expiry,
-        status,
-        CASE 
-            WHEN purchase_date IS NULL THEN 100
-            WHEN DATEDIFF(NOW(), purchase_date) <= 0 THEN 100
-            ELSE ROUND(GREATEST(0, 100 - (DATEDIFF(NOW(), purchase_date) / 1825) * 100), 1)
-        END as depreciation_pct
-    FROM assets 
-    WHERE deleted_at IS NULL 
-    ORDER BY depreciation_pct ASC
+$assets_by_department = $pdo->query("
+    SELECT COALESCE(NULLIF(department, ''), 'Unassigned') as department, COUNT(*) as asset_count
+    FROM assets
+    WHERE deleted_at IS NULL
+    GROUP BY department
+    ORDER BY asset_count DESC
     LIMIT 10
 ")->fetchAll();
 
-$sla_stats = get_sla_stats($pdo);
+
 ?>
 
 <div class="d-flex justify-content-between align-items-end mb-4">
@@ -58,9 +33,11 @@ $sla_stats = get_sla_stats($pdo);
         <h6 class="text-secondary text-uppercase mb-1 small fw-bold" style="letter-spacing: 0.1em;">Analytics</h6>
         <h1 class="h2 mb-0 fw-bold text-white">System Reports</h1>
     </div>
+    <?php if (has_privilege('manage_assets')): ?>
     <div class="d-flex gap-2">
-        <a href="reports_export.php" class="btn btn-primary btn-sm"><i class="fas fa-download me-2"></i>Export CSV</a>
+        <a href="inventory_export.php" class="btn btn-primary btn-sm"><i class="fas fa-download me-2"></i>Export Inventory CSV</a>
     </div>
+    <?php endif; ?>
 </div>
 
 
@@ -69,13 +46,13 @@ $sla_stats = get_sla_stats($pdo);
         <div class="stat-card h-100" data-tilt data-tilt-glare data-tilt-max-glare="0.5">
             <div class="d-flex justify-content-between mb-4">
                 <div class="stat-icon text-primary bg-primary bg-opacity-10">
-                    <i class="fas fa-ticket-alt"></i>
+                    <i class="fas fa-desktop"></i>
                 </div>
                 
                 <div class="badge bg-success bg-opacity-10 text-success rounded-pill px-3">Live</div>
             </div>
-            <h2 class="display-6 fw-bold text-white mb-1"><?php echo $total_tickets; ?></h2>
-            <div class="text-secondary small">Total Tickets</div>
+            <h2 class="display-6 fw-bold text-white mb-1"><?php echo $total_assets; ?></h2>
+            <div class="text-secondary small">Total Assets</div>
         </div>
     </div>
     <div class="col-md-4">
@@ -85,19 +62,19 @@ $sla_stats = get_sla_stats($pdo);
                     <i class="fas fa-check-circle"></i>
                 </div>
             </div>
-            <h2 class="display-6 fw-bold text-white mb-1"><?php echo $resolved_tickets; ?></h2>
-            <div class="text-secondary small">Resolved Issues</div>
+            <h2 class="display-6 fw-bold text-white mb-1"><?php echo $working_assets; ?></h2>
+            <div class="text-secondary small">Working Assets (<?php echo $working_rate; ?>%)</div>
         </div>
     </div>
     <div class="col-md-4">
         <div class="stat-card h-100" data-tilt data-tilt-glare data-tilt-max-glare="0.5">
             <div class="d-flex justify-content-between mb-4">
                 <div class="stat-icon text-info bg-info bg-opacity-10">
-                    <i class="fas fa-chart-pie"></i>
+                    <i class="fas fa-exclamation-triangle"></i>
                 </div>
             </div>
-            <h2 class="display-6 fw-bold text-white mb-1"><?php echo $resolution_rate; ?>%</h2>
-            <div class="text-secondary small">Resolution Rate</div>
+            <h2 class="display-6 fw-bold text-white mb-1"><?php echo $low_stock_count; ?></h2>
+            <div class="text-secondary small">Low-Stock Consumables</div>
         </div>
     </div>
 </div>
@@ -110,23 +87,13 @@ $sla_stats = get_sla_stats($pdo);
         </button>
     </li>
     <li class="nav-item" role="presentation">
-        <button class="nav-link" id="priority-tab" data-bs-toggle="tab" data-bs-target="#priority" type="button" role="tab" aria-controls="priority" aria-selected="false">
-            <i class="fas fa-layer-group me-2"></i>Priority Analysis
+        <button class="nav-link" id="status-tab" data-bs-toggle="tab" data-bs-target="#status" type="button" role="tab" aria-controls="status" aria-selected="false">
+            <i class="fas fa-layer-group me-2"></i>Status Analysis
         </button>
     </li>
     <li class="nav-item" role="presentation">
-        <button class="nav-link" id="staff-tab" data-bs-toggle="tab" data-bs-target="#staff" type="button" role="tab" aria-controls="staff" aria-selected="false">
-            <i class="fas fa-users me-2"></i>Staff Performance
-        </button>
-    </li>
-    <li class="nav-item" role="presentation">
-        <button class="nav-link" id="sla-tab" data-bs-toggle="tab" data-bs-target="#sla" type="button" role="tab" aria-controls="sla" aria-selected="false">
-            <i class="fas fa-clock me-2"></i>SLA Compliance
-        </button>
-    </li>
-    <li class="nav-item" role="presentation">
-        <button class="nav-link" id="depreciation-tab" data-bs-toggle="tab" data-bs-target="#depreciation" type="button" role="tab" aria-controls="depreciation" aria-selected="false">
-            <i class="fas fa-chart-line me-2"></i>Depreciation
+        <button class="nav-link" id="department-tab" data-bs-toggle="tab" data-bs-target="#department" type="button" role="tab" aria-controls="department" aria-selected="false">
+            <i class="fas fa-building me-2"></i>Assets by Department
         </button>
     </li>
 </ul>
@@ -138,7 +105,7 @@ $sla_stats = get_sla_stats($pdo);
     <div class="tab-pane fade show active" id="category" role="tabpanel" aria-labelledby="category-tab">
         <div class="card border-secondary border-opacity-25 shadow-lg">
             <div class="card-header bg-transparent border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center">
-                <h5 class="mb-0 text-white fw-bold">Ticket Categories (Pie)</h5>
+                <h5 class="mb-0 text-white fw-bold">Asset Categories (Pie)</h5>
                 <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#categoryData" aria-expanded="false">
                     <i class="fas fa-table me-1"></i> View Data
                 </button>
@@ -152,7 +119,7 @@ $sla_stats = get_sla_stats($pdo);
                         <table class="table table-sm table-hover mb-0 text-white">
                             <thead><tr><th>Category</th><th class="text-end">Count</th></tr></thead>
                             <tbody>
-                                <?php foreach ($tickets_by_category as $row): ?>
+                                <?php foreach ($assets_by_category as $row): ?>
                                 <tr>
                                     <td><?php echo htmlspecialchars($row['category']); ?></td>
                                     <td class="text-end"><?php echo $row['count']; ?></td>
@@ -167,26 +134,26 @@ $sla_stats = get_sla_stats($pdo);
     </div>
 
     
-    <div class="tab-pane fade" id="priority" role="tabpanel" aria-labelledby="priority-tab">
+    <div class="tab-pane fade" id="status" role="tabpanel" aria-labelledby="status-tab">
         <div class="card border-secondary border-opacity-25 shadow-lg">
              <div class="card-header bg-transparent border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center">
-                <h5 class="mb-0 text-white fw-bold">Ticket Priorities (3D)</h5>
-                 <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#priorityData" aria-expanded="false">
+                <h5 class="mb-0 text-white fw-bold">Asset Statuses (3D)</h5>
+                 <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#statusData" aria-expanded="false">
                     <i class="fas fa-table me-1"></i> View Data
                 </button>
             </div>
             <div class="card-body p-4">
-                <div id="priorityChart" style="width: 100%; height: 500px;"></div>
+                <div id="statusChart" style="width: 100%; height: 500px;"></div>
             </div>
-             <div class="collapse" id="priorityData">
+             <div class="collapse" id="statusData">
                 <div class="card-footer bg-transparent border-top border-secondary border-opacity-25">
                      <div class="table-responsive">
                         <table class="table table-sm table-hover mb-0 text-white">
-                            <thead><tr><th>Priority</th><th class="text-end">Count</th></tr></thead>
+                            <thead><tr><th>Status</th><th class="text-end">Count</th></tr></thead>
                             <tbody>
-                                <?php foreach ($tickets_by_priority as $row): ?>
+                                <?php foreach ($assets_by_status as $row): ?>
                                 <tr>
-                                    <td><?php echo htmlspecialchars($row['priority']); ?></td>
+                                    <td><?php echo htmlspecialchars(ucfirst($row['status'])); ?></td>
                                     <td class="text-end"><?php echo $row['count']; ?></td>
                                 </tr>
                                 <?php endforeach; ?>
@@ -199,105 +166,28 @@ $sla_stats = get_sla_stats($pdo);
     </div>
 
     
-    <div class="tab-pane fade" id="staff" role="tabpanel" aria-labelledby="staff-tab">
+    <div class="tab-pane fade" id="department" role="tabpanel" aria-labelledby="department-tab">
         <div class="card border-secondary border-opacity-25 shadow-lg">
              <div class="card-header bg-transparent border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center">
-                <h5 class="mb-0 text-white fw-bold">Top Resolvers (Bar)</h5>
-                 <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#staffData" aria-expanded="false">
+                <h5 class="mb-0 text-white fw-bold">Assets per Department (Bar)</h5>
+                 <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#departmentData" aria-expanded="false">
                     <i class="fas fa-table me-1"></i> View Data
                 </button>
             </div>
             <div class="card-body p-4">
-                <div id="staffChart" style="width: 100%; height: 500px;"></div>
+                <div id="departmentChart" style="width: 100%; height: 500px;"></div>
             </div>
-             <div class="collapse" id="staffData">
+             <div class="collapse" id="departmentData">
                 <div class="card-footer bg-transparent border-top border-secondary border-opacity-25">
                      <div class="table-responsive">
                         <table class="table table-sm table-hover mb-0 text-white">
-                            <thead><tr><th>Staff</th><th class="text-end">Resolved</th></tr></thead>
+                            <thead><tr><th>Department</th><th class="text-end">Assets</th></tr></thead>
                             <tbody>
-                                <?php foreach ($staff_performance as $row): ?>
+                                <?php foreach ($assets_by_department as $row): ?>
                                 <tr>
-                                    <td><?php echo htmlspecialchars($row['full_name']); ?></td>
-                                    <td class="text-end"><?php echo $row['resolved_count']; ?></td>
+                                    <td><?php echo htmlspecialchars($row['department']); ?></td>
+                                    <td class="text-end"><?php echo $row['asset_count']; ?></td>
                                 </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="tab-pane fade" id="sla" role="tabpanel" aria-labelledby="sla-tab">
-        <div class="card border-secondary border-opacity-25 shadow-lg">
-            <div class="card-header bg-transparent border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center">
-                <h5 class="mb-0 text-white fw-bold">SLA Compliance by Priority</h5>
-                <div class="d-flex gap-2">
-                    <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3">On Track: <?php echo $sla_stats['sla_ok']; ?></span>
-                    <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-3">Breached: <?php echo $sla_stats['sla_breached']; ?></span>
-                </div>
-            </div>
-            <div class="card-body p-4">
-                <div id="slaChart" style="width: 100%; height: 500px;"></div>
-            </div>
-            <div class="collapse" id="slaData">
-                <div class="card-footer bg-transparent border-top border-secondary border-opacity-25">
-                    <div class="table-responsive">
-                        <table class="table table-sm table-hover mb-0 text-white">
-                            <thead><tr><th>Priority</th><th class="text-end">SLA Threshold</th><th class="text-end">Open Tickets</th><th class="text-end">Breached</th></tr></thead>
-                            <tbody>
-                                <?php
-                                $priority_counts = $pdo->query("SELECT priority, COUNT(*) as count FROM tickets WHERE status IN ('open', 'in_progress') GROUP BY priority")->fetchAll();
-                                foreach (['urgent', 'high', 'medium', 'low'] as $priority):
-                                    $count = 0;
-                                    foreach ($priority_counts as $pc) {
-                                        if ($pc['priority'] === $priority) { $count = $pc['count']; break; }
-                                    }
-                                    $threshold_hours = get_sla_threshold_seconds($priority) / 3600;
-                                ?>
-                                <tr>
-                                    <td class="text-uppercase"><?php echo $priority; ?></td>
-                                    <td class="text-end"><?php echo $threshold_hours; ?>h</td>
-                                    <td class="text-end"><?php echo $count; ?></td>
-                                    <td class="text-end text-danger"><?php echo $count; ?></td>
-                                </tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="tab-pane fade" id="depreciation" role="tabpanel" aria-labelledby="depreciation-tab">
-        <div class="card border-secondary border-opacity-25 shadow-lg">
-            <div class="card-header bg-transparent border-secondary border-opacity-25 py-3 d-flex justify-content-between align-items-center">
-                <h5 class="mb-0 text-white fw-bold">Asset Depreciation (Top 10)</h5>
-                <span class="badge bg-warning bg-opacity-10 text-warning rounded-pill px-3">5-Year Lifecycle</span>
-            </div>
-            <div class="card-body p-4">
-                <div id="depreciationChart" style="width: 100%; height: 500px;"></div>
-            </div>
-            <div class="collapse" id="depreciationData">
-                <div class="card-footer bg-transparent border-top border-secondary border-opacity-25">
-                    <div class="table-responsive">
-                        <table class="table table-sm table-hover mb-0 text-white">
-                            <thead><tr><th>Asset</th><th>Category</th><th>Purchase Date</th><th class="text-end">Depreciation</th></tr></thead>
-                            <tbody>
-                                <?php foreach ($depreciation_data as $asset): ?>
-                                    <tr>
-                                        <td><?php echo htmlspecialchars($asset['item_name']); ?></td>
-                                        <td><?php echo htmlspecialchars($asset['category']); ?></td>
-                                        <td><?php echo $asset['purchase_date'] ? format_date($asset['purchase_date']) : 'N/A'; ?></td>
-                                        <td class="text-end">
-                                            <span class="badge bg-<?php echo $asset['depreciation_pct'] > 80 ? 'danger' : ($asset['depreciation_pct'] > 50 ? 'warning' : 'success'); ?> bg-opacity-10 text-<?php echo $asset['depreciation_pct'] > 80 ? 'danger' : ($asset['depreciation_pct'] > 50 ? 'warning' : 'success'); ?>">
-                                                <?php echo $asset['depreciation_pct']; ?>%
-                                            </span>
-                                        </td>
-                                    </tr>
                                 <?php endforeach; ?>
                             </tbody>
                         </table>
@@ -318,13 +208,13 @@ $sla_stats = get_sla_stats($pdo);
     // Data from PHP
     const categoryData = <?php echo json_encode(array_map(function($row) {
         return ['name' => ucfirst($row['category']), 'value' => $row['count']];
-    }, $tickets_by_category)); ?>;
+    }, $assets_by_category), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
 
-    const priorityLabels = <?php echo json_encode(array_column($tickets_by_priority, 'priority')); ?>;
-    const priorityValues = <?php echo json_encode(array_column($tickets_by_priority, 'count')); ?>;
+    const statusLabels = <?php echo json_encode(array_map('ucfirst', array_column($assets_by_status, 'status')), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+    const statusValues = <?php echo json_encode(array_column($assets_by_status, 'count'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
 
-    const staffLabels = <?php echo json_encode(array_column($staff_performance, 'full_name')); ?>;
-    const staffValues = <?php echo json_encode(array_column($staff_performance, 'resolved_count')); ?>;
+    const departmentLabels = <?php echo json_encode(array_column($assets_by_department, 'department'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+    const departmentValues = <?php echo json_encode(array_column($assets_by_department, 'asset_count'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
 
     const colorPalette = ['#0d6efd', '#6610f2', '#6f42c1', '#d63384', '#dc3545', '#fd7e14', '#ffc107', '#198754', '#20c997', '#0dcaf0'];
 
@@ -338,7 +228,7 @@ $sla_stats = get_sla_stats($pdo);
         legend: { top: 'bottom', textStyle: { color: '#ccc' } },
         series: [
             {
-                name: 'Tickets',
+                name: 'Assets',
                 type: 'pie',
                 radius: ['40%', '70%'],
                 avoidLabelOverlap: false,
@@ -358,23 +248,23 @@ $sla_stats = get_sla_stats($pdo);
     };
     categoryChart.setOption(categoryOption);
 
-    // 2. Priority (3D Bar)
-    const priorityChart = echarts.init(document.getElementById('priorityChart'), 'dark');
+    // 2. Status (3D Bar)
+    const statusChart = echarts.init(document.getElementById('statusChart'), 'dark');
     // Prepare 3D Data: [x, y, z] -> [index, 0, value]
-    const priorityData3D = priorityValues.map((val, index) => {
+    const statusData3D = statusValues.map((val, index) => {
         return {
             value: [index, 0, val],
             itemStyle: { color: colorPalette[index % colorPalette.length] }
         };
     });
 
-    const priorityOption = {
+    const statusOption = {
         backgroundColor: 'transparent',
         tooltip: {},
         xAxis3D: {
             type: 'category',
-            data: priorityLabels,
-            name: 'Priority',
+            data: statusLabels,
+            name: 'Status',
             axisLabel: { color: '#ccc', interval: 0 }
         },
         yAxis3D: {
@@ -404,7 +294,7 @@ $sla_stats = get_sla_stats($pdo);
         },
         series: [{
             type: 'bar3D',
-            data: priorityData3D,
+            data: statusData3D,
             shading: 'lambert',
             label: {
                 show: true,
@@ -415,20 +305,20 @@ $sla_stats = get_sla_stats($pdo);
             emphasis: { label: { show: true } }
         }]
     };
-    priorityChart.setOption(priorityOption);
+    statusChart.setOption(statusOption);
 
-    // 3. Staff (Horizontal Bar)
-    const staffChart = echarts.init(document.getElementById('staffChart'), 'dark');
-    const staffOption = {
+    // 3. Department (Horizontal Bar)
+    const departmentChart = echarts.init(document.getElementById('departmentChart'), 'dark');
+    const departmentOption = {
         backgroundColor: 'transparent',
         tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
         grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
         xAxis: { type: 'value', axisLabel: { color: '#ccc' }, splitLine: { lineStyle: { color: '#333' } } },
-        yAxis: { type: 'category', data: staffLabels, axisLabel: { color: '#ccc' } },
+        yAxis: { type: 'category', data: departmentLabels, axisLabel: { color: '#ccc' } },
         series: [{
-            name: 'Resolved',
+            name: 'Assets',
             type: 'bar',
-            data: staffValues,
+            data: departmentValues,
             itemStyle: {
                 color: {
                     type: 'linear', x: 0, y: 0, x2: 1, y2: 0,
@@ -438,109 +328,23 @@ $sla_stats = get_sla_stats($pdo);
             }
         }]
     };
-    staffChart.setOption(staffOption);
+    departmentChart.setOption(departmentOption);
 
-    // 4. SLA Compliance (Gauge)
-    const slaChart = echarts.init(document.getElementById('slaChart'), 'dark');
-    const slaOption = {
-        backgroundColor: 'transparent',
-        series: [
-            {
-                type: 'gauge',
-                startAngle: 180,
-                endAngle: 0,
-                min: 0,
-                max: 100,
-                splitNumber: 5,
-                axisLine: {
-                    lineStyle: {
-                        width: 10,
-                        color: [
-                            [0.7, '#dc3545'],
-                            [0.9, '#ffc107'],
-                            [1, '#198754']
-                        ]
-                    }
-                },
-                pointer: {
-                    icon: 'path://M12.8,0.7l12,40.1H0.7L12.8,0.7z',
-                    length: '12%',
-                    width: 8,
-                    offsetCenter: [0, '-60%'],
-                    itemStyle: { color: 'auto' }
-                },
-                axisTick: { length: 8, lineStyle: { color: 'auto', width: 2 } },
-                splitLine: { length: 15, lineStyle: { color: 'auto', width: 3 } },
-                axisLabel: { color: '#ccc', fontSize: 14, distance: -60 },
-                title: { offsetCenter: [0, '-20%'], fontSize: 20, color: '#fff' },
-                detail: {
-                    fontSize: 40,
-                    offsetCenter: [0, '0%'],
-                    valueAnimation: true,
-                    formatter: '{value}%',
-                    color: 'auto'
-                },
-                data: [
-                    {
-                        value: <?php echo $sla_stats['sla_compliance']; ?>,
-                        name: 'SLA Compliance',
-                        title: { offsetCenter: [0, '20%'], fontSize: 14, color: '#ccc' }
-                    }
-                ]
-            }
-        ]
-    };
-    slaChart.setOption(slaOption);
-
-    // 5. Depreciation (Horizontal Bar)
-    const depreciationData = <?php echo json_encode(array_map(function($row) {
-        return ['name' => $row['item_name'], 'value' => $row['depreciation_pct']];
-    }, $depreciation_data)); ?>;
-
-    const depChart = echarts.init(document.getElementById('depreciationChart'), 'dark');
-    const depOption = {
-        backgroundColor: 'transparent',
-        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-        grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-        xAxis: { type: 'value', max: 100, axisLabel: { color: '#ccc', formatter: '{value}%' }, splitLine: { lineStyle: { color: '#333' } } },
-        yAxis: { type: 'category', data: depreciationData.map(d => d.name), axisLabel: { color: '#ccc' } },
-        series: [{
-            name: 'Depreciation',
-            type: 'bar',
-            data: depreciationData.map(d => d.value),
-            itemStyle: {
-                color: {
-                    type: 'linear', x: 0, y: 0, x2: 1, y2: 0,
-                    colorStops: [
-                        { offset: 0, color: '#198754' },
-                        { offset: 0.5, color: '#ffc107' },
-                        { offset: 1, color: '#dc3545' }
-                    ]
-                },
-                borderRadius: [0, 5, 5, 0]
-            }
-        }]
-    };
-    depChart.setOption(depOption);
 
     // Resize logic
     const tabEls = document.querySelectorAll('button[data-bs-toggle="tab"]');
     tabEls.forEach(tabEl => {
         tabEl.addEventListener('shown.bs.tab', function (event) {
             categoryChart.resize();
-            priorityChart.resize();
-            staffChart.resize();
-            slaChart.resize();
-            depChart.resize();
+            statusChart.resize();
+            departmentChart.resize();
         });
     });
 
     window.addEventListener('resize', function() {
         categoryChart.resize();
-        priorityChart.resize();
-        staffChart.resize();
-        slaChart.resize();
-        depChart.resize();
+        statusChart.resize();
+        departmentChart.resize();
     });
 </script>
 

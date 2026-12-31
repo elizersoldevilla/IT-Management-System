@@ -45,6 +45,7 @@ $error = '';
 $success = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
     $serial_number = clean_input($_POST['serial_number']);
     $category = clean_input($_POST['category']);
     $brand = clean_input($_POST['brand']);
@@ -63,8 +64,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $description = clean_input($_POST['description'] ?? '');
     $received_by = clean_input($_POST['received_by'] ?? '');
     $received_by_user_id = !empty($_POST['received_by_user_id']) ? (int) $_POST['received_by_user_id'] : null;
-    $vendor_id = !empty($_POST['vendor_id']) ? (int) $_POST['vendor_id'] : null;
-
 
     $stmt_check = $pdo->prepare("SELECT COUNT(*) FROM assets WHERE serial_number = ? AND id != ?");
     $stmt_check->execute([$serial_number, $id]);
@@ -98,8 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'location' => $location,
                     'description' => $description,
                     'received_by' => $received_by,
-                    'received_by_user_id' => $received_by_user_id,
-                    'vendor_id' => $vendor_id
+                    'received_by_user_id' => $received_by_user_id
                 ];
                 foreach ($map as $field => $new_val) {
                     $old_val = $locked_asset[$field] ?? '';
@@ -108,8 +106,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                 }
 
-                $stmt = $pdo->prepare("UPDATE assets SET serial_number = ?, item_name = ?, category = ?, brand = ?, model = ?, purchase_date = ?, warranty_expiry = ?, status = ?, encoded_by = ?, deployment_date = ?, department = ?, location = ?, description = ?, received_by = ?, received_by_user_id = ?, vendor_id = ? WHERE id = ?");
-                $stmt->execute([$serial_number, $item_name, $category, $brand, $model, $purchase_date, $warranty_expiry, $status, $encoded_by, $deployment_date, $department, $location, $description, $received_by, $received_by_user_id, $vendor_id, $id]);
+                $stmt = $pdo->prepare("UPDATE assets SET serial_number = ?, item_name = ?, category = ?, brand = ?, model = ?, purchase_date = ?, warranty_expiry = ?, status = ?, encoded_by = ?, deployment_date = ?, department = ?, location = ?, description = ?, received_by = ?, received_by_user_id = ? WHERE id = ?");
+                $stmt->execute([$serial_number, $item_name, $category, $brand, $model, $purchase_date, $warranty_expiry, $status, $encoded_by, $deployment_date, $department, $location, $description, $received_by, $received_by_user_id, $id]);
 
                 $change_details = empty($changes) ? 'No field changes' : implode('; ', $changes);
                 log_action($pdo, $_SESSION['user_id'], 'UPDATE_ASSET', "Updated Asset: $item_name ($serial_number) ($change_details)");
@@ -137,7 +135,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            $error = "Database Error: " . $e->getMessage();
+            error_log("DB error in public/inventory_edit.php: " . $e->getMessage()); $error = "A database error occurred. Please try again.";
         }
     }
 }
@@ -162,6 +160,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php endif; ?>
 
     <form method="POST">
+        <?php csrf_field(); ?>
         <div class="row g-4">
             <div class="col-md-12">
                 <label class="form-label text-white-50 small text-uppercase fw-bold">Serial Number</label>
@@ -261,21 +260,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <?php endforeach; ?>
                 </select>
                 <input type="hidden" name="received_by" value="<?php echo htmlspecialchars($asset['received_by'] ?? ''); ?>">
-            </div>
-            <div class="col-md-3">
-                <label class="form-label text-white-50 small text-uppercase fw-bold">Vendor / Supplier</label>
-                <select name="vendor_id" class="form-control bg-dark text-white border-secondary">
-                    <option value="">-- Select Vendor --</option>
-                    <?php
-                    $vendors_list = $pdo->query("SELECT id, name FROM vendors WHERE deleted_at IS NULL ORDER BY name ASC")->fetchAll();
-                    $current_vendor_id = $asset['vendor_id'] ?? null;
-                    foreach ($vendors_list as $v):
-                    ?>
-                        <option value="<?php echo $v['id']; ?>" <?php echo $current_vendor_id == $v['id'] ? 'selected' : ''; ?>>
-                            <?php echo htmlspecialchars($v['name']); ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
             </div>
 
             <div class="col-12">

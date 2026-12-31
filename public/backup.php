@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['create_backup'])) {
     
     $mysqldump = 'C:\\xampp\\mysql\\bin\\mysqldump.exe';
     if (file_exists($mysqldump)) {
-        $command = "\"$mysqldump\" -h $db_host -u $db_user " . ($db_pass ? "-p$db_pass " : "") . $db_name . " > \"" . $backup_file . "\"";
+        $command = escapeshellarg($mysqldump) . ' -h ' . escapeshellarg($db_host) . ' -u ' . escapeshellarg($db_user) . ($db_pass ? ' -p' . escapeshellarg($db_pass) : '') . ' ' . escapeshellarg($db_name) . ' > ' . escapeshellarg($backup_file);
         exec($command, $output, $return_var);
         
         if ($return_var === 0 && file_exists($backup_file)) {

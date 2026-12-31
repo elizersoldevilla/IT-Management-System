@@ -325,9 +325,9 @@ $ok_items = array_filter($forecast_data, fn($i) => $i['status'] == 'ok');
 
 <script>
 const riskChart = echarts.init(document.getElementById('riskChart'), 'dark');
-const criticalData = <?php echo json_encode(array_values(array_filter($forecast_data, fn($i) => $i['status'] == 'out' || $i['status'] == 'critical' || $i['status'] == 'low'))); ?>;
-const riskLabels = <?php echo json_encode(array_map(fn($i) => $i['item_name'], array_slice($forecast_data, 0, 15))); ?>;
-const riskValues = <?php echo json_encode(array_map(fn($i) => $i['days_of_stock'] >= 9999 ? 0 : $i['days_of_stock'], array_slice($forecast_data, 0, 15))); ?>;
+const criticalData = <?php echo json_encode(array_values(array_filter($forecast_data, fn($i) => $i['status'] == 'out' || $i['status'] == 'critical' || $i['status'] == 'low')), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+const riskLabels = <?php echo json_encode(array_map(fn($i) => $i['item_name'], array_slice($forecast_data, 0, 15)), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+const riskValues = <?php echo json_encode(array_map(fn($i) => $i['days_of_stock'] >= 9999 ? 0 : $i['days_of_stock'], array_slice($forecast_data, 0, 15)), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
 
 if (riskLabels.length > 0) {
     riskChart.setOption({
@@ -385,7 +385,7 @@ if (riskLabels.length > 0) {
 }
 
 const trendChart = echarts.init(document.getElementById('trendChart'), 'dark');
-const trendData = <?php echo json_encode(array_slice($forecast_data, 0, 8)); ?>;
+const trendData = <?php echo json_encode(array_slice($forecast_data, 0, 8), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
 const forecastLabels = <?php
 $months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 $currentMonth = (int)(new DateTime())->format('n');

@@ -1,6 +1,10 @@
 <?php
 require_once __DIR__ . '/../views/header.php';
 require_login();
+if (!has_role('admin')) {
+    http_response_code(403);
+    die('Access Denied. Admin only.');
+}
 ?>
 
 <div class="page-header d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">

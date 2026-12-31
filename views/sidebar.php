@@ -22,27 +22,10 @@
                 </a>
             </li>
 
-            <?php if (has_privilege('view_tickets') || has_privilege('manage_assets') || has_privilege('manage_consumables') || has_role('admin') || has_role('supervisor') || has_role('technician')): ?>
+            <?php if (has_privilege('manage_assets') || has_privilege('manage_consumables') || has_role('admin') || has_role('supervisor') || has_role('technician')): ?>
                 <li class="nav-header text-uppercase small fw-bold text-light opacity-50 mt-3 mb-2 px-3"
                     style="font-size: 0.7rem; letter-spacing: 0.05em;">Operations</li>
                 
-                <?php if (has_privilege('view_tickets')): ?>
-                <li class="nav-item">
-                    <a href="tickets.php"
-                        class="nav-link text-white opacity-75 hover-opacity-100 <?php echo basename($_SERVER['PHP_SELF']) == 'tickets.php' ? 'active opacity-100' : ''; ?>">
-                        <i class="fas fa-ticket-alt w-6 text-center me-2"></i>
-                        Tickets
-                        <?php
-                        $pending_count = get_pending_ticket_count($pdo);
-                        if ($pending_count > 0):
-                            ?>
-                            <span class="badge bg-danger rounded-pill float-end ms-2"
-                                style="font-size: 0.7em;"><?php echo $pending_count; ?></span>
-                        <?php endif; ?>
-                    </a>
-                </li>
-                <?php endif; ?>
-
                 <?php if (has_privilege('manage_assets')): ?>
                 <li class="nav-item">
                     <a href="inventory.php"
@@ -51,16 +34,9 @@
                         Inventory
                     </a>
                 </li>
-                <li class="nav-item">
-                    <a href="vendors.php"
-                        class="nav-link text-white opacity-75 hover-opacity-100 <?php echo basename($_SERVER['PHP_SELF']) == 'vendors.php' ? 'active opacity-100' : ''; ?>">
-                        <i class="fas fa-building w-6 text-center me-2"></i>
-                        Vendors
-                    </a>
-                </li>
                 <?php endif; ?>
 
-                <?php if (has_privilege('manage_assets') || has_privilege('view_tickets')): ?>
+                <?php if (has_privilege('manage_assets')): ?>
                 <li class="nav-item">
                     <a href="tools_drivers.php"
                         class="nav-link text-white opacity-75 hover-opacity-100 <?php echo basename($_SERVER['PHP_SELF']) == 'tools_drivers.php' ? 'active opacity-100' : ''; ?>">
@@ -76,6 +52,36 @@
                         class="nav-link text-white opacity-75 hover-opacity-100 <?php echo basename($_SERVER['PHP_SELF']) == 'consumables.php' ? 'active opacity-100' : ''; ?>">
                         <i class="fas fa-fill-drip w-6 text-center me-2"></i>
                         Consumables
+                    </a>
+                </li>
+                <?php endif; ?>
+
+                <?php if (has_privilege('manage_consumables')): ?>
+                <li class="nav-item">
+                    <a href="reorder.php"
+                        class="nav-link text-white opacity-75 hover-opacity-100 <?php echo basename($_SERVER['PHP_SELF']) == 'reorder.php' ? 'active opacity-100' : ''; ?>">
+                        <i class="fas fa-cart-plus w-6 text-center me-2"></i>
+                        Reorder Planning
+                    </a>
+                </li>
+                <?php endif; ?>
+
+                <?php if (has_privilege('manage_assets') || has_privilege('manage_consumables')): ?>
+                <li class="nav-item">
+                    <a href="stock_movements.php"
+                        class="nav-link text-white opacity-75 hover-opacity-100 <?php echo basename($_SERVER['PHP_SELF']) == 'stock_movements.php' ? 'active opacity-100' : ''; ?>">
+                        <i class="fas fa-exchange-alt w-6 text-center me-2"></i>
+                        Stock Movements
+                    </a>
+                </li>
+                <?php endif; ?>
+
+                <?php if (has_privilege('manage_assets')): ?>
+                <li class="nav-item">
+                    <a href="locations.php"
+                        class="nav-link text-white opacity-75 hover-opacity-100 <?php echo basename($_SERVER['PHP_SELF']) == 'locations.php' ? 'active opacity-100' : ''; ?>">
+                        <i class="fas fa-map-marker-alt w-6 text-center me-2"></i>
+                        Locations
                     </a>
                 </li>
                 <?php endif; ?>
@@ -151,13 +157,6 @@
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a href="ticket_aging.php"
-                        class="nav-link text-white opacity-75 hover-opacity-100 <?php echo basename($_SERVER['PHP_SELF']) == 'ticket_aging.php' ? 'active opacity-100' : ''; ?>">
-                        <i class="fas fa-hourglass-half w-6 text-center me-2"></i>
-                        Ticket Aging
-                    </a>
-                </li>
-                <li class="nav-item">
                     <a href="analytics.php"
                         class="nav-link text-white opacity-75 hover-opacity-100 <?php echo basename($_SERVER['PHP_SELF']) == 'analytics.php' ? 'active opacity-100' : ''; ?>">
                         <i class="fas fa-chart-pie w-6 text-center me-2"></i>
@@ -203,13 +202,6 @@
             <?php if (has_role('staff')): ?>
                 <li class="nav-header text-uppercase small fw-bold text-light opacity-50 mt-3 mb-2 px-3"
                     style="font-size: 0.7rem; letter-spacing: 0.05em;">Personal</li>
-                <li class="nav-item">
-                    <a href="my_tickets.php"
-                        class="nav-link text-white opacity-75 hover-opacity-100 <?php echo basename($_SERVER['PHP_SELF']) == 'my_tickets.php' ? 'active opacity-100' : ''; ?>">
-                        <i class="fas fa-ticket-alt w-6 text-center me-2"></i>
-                        My Tickets
-                    </a>
-                </li>
                 <li class="nav-item">
                     <a href="kb.php"
                         class="nav-link text-white opacity-75 hover-opacity-100 <?php echo basename($_SERVER['PHP_SELF']) == 'kb.php' ? 'active opacity-100' : ''; ?>">

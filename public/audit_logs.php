@@ -343,8 +343,9 @@ document.addEventListener('DOMContentLoaded', function () {
     if (logModal && logContent) {
         logModal.addEventListener('show.bs.modal', function (event) {
             var row = event.relatedTarget;
+            var escHtml = function (v) { return String(v ?? '').replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
             var details = row.getAttribute('data-details') || '';
-            var action = row.getAttribute('data-action') || '';
+            var action = escHtml(row.getAttribute('data-action') || '');
 
             var html = '<div class="mb-2"><span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 small text-uppercase fw-bold">' + action + '</span></div>';
 
@@ -372,15 +373,15 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
 
                     html += '<tr>';
-                    html += '<td class="text-white small fw-medium ps-3">' + field + '</td>';
-                    html += '<td class="text-white-50 small">' + before + '</td>';
-                    html += '<td class="text-white small fw-medium">' + after + '</td>';
+                    html += '<td class="text-white small fw-medium ps-3">' + escHtml(field) + '</td>';
+                    html += '<td class="text-white-50 small">' + escHtml(before) + '</td>';
+                    html += '<td class="text-white small fw-medium">' + escHtml(after) + '</td>';
                     html += '</tr>';
                 });
 
                 html += '</tbody></table></div>';
             } else {
-                html += '<p class="text-white-50 small mb-0" style="white-space: pre-wrap;">' + details + '</p>';
+                html += '<p class="text-white-50 small mb-0" style="white-space: pre-wrap;">' + escHtml(details) + '</p>';
             }
 
             logContent.innerHTML = html;

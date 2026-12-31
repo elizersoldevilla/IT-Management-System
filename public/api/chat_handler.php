@@ -14,6 +14,10 @@ try {
     if (!is_logged_in()) {
         throw new Exception('Unauthorized: User not logged in');
     }
+    if (!in_array($_SESSION['role'] ?? '', ['admin', 'supervisor', 'technician'], true)) {
+        http_response_code(403);
+        throw new Exception('Forbidden');
+    }
 
     $action = $_GET['action'] ?? '';
 
@@ -60,6 +64,7 @@ try {
     }
 
     if ($action === 'send' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        verify_csrf();
         $input = file_get_contents('php://input');
         $data = json_decode($input, true);
         

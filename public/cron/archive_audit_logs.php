@@ -3,7 +3,7 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/functions.php';
 
 $secret = $_GET['secret'] ?? '';
-if ($secret !== CRON_SECRET) {
+if (CRON_SECRET === '' || !is_string($secret) || !hash_equals(CRON_SECRET, $secret)) {
     http_response_code(403);
     echo json_encode(['error' => 'Forbidden']);
     exit;
@@ -29,5 +29,6 @@ try {
 } catch (Exception $e) {
     $pdo->rollBack();
     http_response_code(500);
-    echo json_encode(['error' => $e->getMessage()]);
+    error_log('Cron error: ' . $e->getMessage());
+    echo json_encode(['error' => 'Internal error']);
 }

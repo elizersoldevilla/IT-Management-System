@@ -1,12 +1,29 @@
-﻿.env
+# Secrets / environment
+.env
+.env.*
+!.env.example
+
+# Runtime data (never commit)
 backups/
 cache/
 logs/
 uploads/
+*.log
+
+# Database dumps — but the install schema IS source
 *.sql
+!database/schema.sql
 security_db_setup.sql
-node_modules/
+
+# Dependencies / build
 /vendor/
+node_modules/
 package-lock.json
 desktop/dist/
 desktop/node_modules/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

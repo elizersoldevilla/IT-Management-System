@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     
     if (isset($_POST['save_preferences'])) {
-        $_SESSION['pref_email_tickets'] = isset($_POST['pref_email_tickets']);
+        $_SESSION['pref_email_inventory'] = isset($_POST['pref_email_inventory']);
         $_SESSION['pref_email_news'] = isset($_POST['pref_email_news']);
         $success = "Preferences updated successfully.";
     }
@@ -128,11 +128,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <div class="card-body p-4">
                             <div class="d-flex justify-content-between align-items-center mb-4">
                                 <div>
-                                    <div class="text-white fw-medium">Ticket Updates</div>
-                                    <div class="text-secondary small">Receive emails when your tickets are updated.</div>
+                                    <div class="text-white fw-medium">Inventory Updates</div>
+                                    <div class="text-secondary small">Receive emails about low stock and accountability due dates.</div>
                                 </div>
                                 <div class="form-check form-switch">
-                                    <input class="form-check-input" type="checkbox" name="pref_email_tickets" <?php echo ($_SESSION['pref_email_tickets'] ?? true) ? 'checked' : ''; ?>>
+                                    <input class="form-check-input" type="checkbox" name="pref_email_inventory" <?php echo ($_SESSION['pref_email_inventory'] ?? true) ? 'checked' : ''; ?>>
                                 </div>
                             </div>
                             <div class="d-flex justify-content-between align-items-center">

@@ -483,6 +483,7 @@ $assets = $stmt->fetchAll();
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    'X-CSRF-Token': '<?php echo csrf_token(); ?>'
                 },
                 body: JSON.stringify({
                     id: assetId,

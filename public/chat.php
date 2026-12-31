@@ -137,6 +137,12 @@ function scrollToBottom(force = false) {
     }
 }
 
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+}
+
 function fetchMessages() {
     fetch(`api/chat_handler.php?action=fetch&last_id=${lastMessageId}`)
         .then(response => response.json())
@@ -171,17 +177,17 @@ function fetchMessages() {
                         <div class="d-flex mb-3 ${isMe ? 'justify-content-end' : ''} msg-anim">
                             ${!isMe ? `
                                 <div class="avatar-circle bg-secondary bg-opacity-25 text-white rounded-circle d-flex align-items-center justify-content-center me-2 flex-shrink-0" style="width: 38px; height: 38px;">
-                                    ${msg.full_name.charAt(0)}
+                                    ${escapeHtml((msg.full_name||'?').charAt(0))}
                                 </div>
                             ` : ''}
                             
                             <div class="d-flex flex-column ${isMe ? 'align-items-end' : 'align-items-start'}" style="max-width: 100%;">
-                                ${!isMe ? `<div class="small text-secondary mb-1 ms-1">${msg.full_name}</div>` : ''}
+                                ${!isMe ? `<div class="small text-secondary mb-1 ms-1">${escapeHtml(msg.full_name)}</div>` : ''}
                                 <div class="message-bubble ${isMe ? 'message-bubble-me' : 'message-bubble-other'}">
-                                    ${msg.message}
+                                    ${escapeHtml(msg.message)}
                                 </div>
                                 <div class="message-meta ${isMe ? 'text-end me-1' : 'ms-1'} text-secondary">
-                                    ${msg.formatted_time}
+                                    ${escapeHtml(msg.formatted_time)}
                                 </div>
                             </div>
                         </div>
@@ -229,11 +235,11 @@ function loadOlderMessages() {
                     return `
                         <div class="message-wrapper d-flex ${isMe ? 'justify-content-end' : 'justify-content-start'} mb-3" data-message-id="${msg.id}">
                             <div class="message-bubble ${isMe ? 'message-bubble-me' : 'message-bubble-other'}">
-                                <div class="fw-bold small mb-1 ${isMe ? 'text-primary' : 'text-info'}">${msg.full_name}</div>
-                                ${msg.message}
+                                <div class="fw-bold small mb-1 ${isMe ? 'text-primary' : 'text-info'}">${escapeHtml(msg.full_name)}</div>
+                                ${escapeHtml(msg.message)}
                             </div>
                             <div class="message-meta ${isMe ? 'text-end me-1' : 'ms-1'} text-secondary">
-                                ${msg.formatted_time}
+                                ${escapeHtml(msg.formatted_time)}
                             </div>
                         </div>
                     `;
@@ -270,7 +276,7 @@ chatForm.addEventListener('submit', function(e) {
 
     fetch('api/chat_handler.php?action=send', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': '<?php echo csrf_token(); ?>' },
         body: JSON.stringify({ message: message })
     })
     .then(response => response.json())

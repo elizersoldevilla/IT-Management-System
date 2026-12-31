@@ -1,12 +1,23 @@
 {
     "name": "tcgh/it-management-system",
-    "description": "IT Management System - Hospital internal asset, ticket and user management",
+    "description": "TCGH Inventory Management System - hospital asset, consumables, accountability and stock management",
     "type": "project",
     "require": {
-        "php": ">=8.0",
-        "phpmailer/phpmailer": "^6.9"
+        "php": ">=8.1",
+        "phpmailer/phpmailer": "^6.9",
+        "ext-pdo": "*",
+        "ext-mbstring": "*",
+        "ext-openssl": "*"
     },
     "config": {
-        "optimize-autoloader": true
+        "optimize-autoloader": true,
+        "platform": {
+            "php": "8.1.0"
+        }
+    },
+    "license": "proprietary",
+    "scripts": {
+        "lint": "php scripts/lint.php",
+        "test": "php scripts/lint.php"
     }
 }

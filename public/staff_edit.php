@@ -19,6 +19,10 @@ $user = $stmt->fetch();
 if (!$user) {
     redirect('staff.php');
 }
+if (!has_role('admin') && in_array($user['role'], ['admin', 'supervisor'], true)) {
+    http_response_code(403);
+    die('Access Denied. Only an admin can edit admin/supervisor accounts.');
+}
 
 $error = '';
 $success = '';
@@ -27,7 +31,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
     $full_name = clean_input($_POST['full_name']);
     $email = clean_input($_POST['email']);
-    $role = validate_in($_POST['role'], ['staff', 'technician', 'supervisor', 'admin'], 'staff');
+    // Only an admin may grant admin/supervisor; supervisors manage staff/technician only.
+    $grantable_roles = has_role('admin') ? ['staff', 'technician', 'supervisor', 'admin'] : ['staff', 'technician'];
+    $role = validate_in($_POST['role'], $grantable_roles, 'staff');
     $status = validate_in($_POST['status'], ['active', 'inactive'], 'active');
     $position = clean_input($_POST['position']);
     $specialization = clean_input($_POST['specialization']);
@@ -35,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $schedule = clean_input($_POST['schedule']);
     $contact_no = clean_input($_POST['contact_no']);
     $address = clean_input($_POST['address']);
-    $privileges = isset($_POST['privileges']) && is_array($_POST['privileges']) ? $_POST['privileges'] : [];
+    $privileges = sanitize_privileges($_POST['privileges'] ?? []);
     $privileges_json = json_encode($privileges);
 
     $password_sql = "";
@@ -211,8 +217,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="row g-3">
                 <?php
                 $available_privileges = [
-                    'view_tickets' => 'View Tickets',
-                    'create_tickets' => 'Create Tickets',
                     'manage_assets' => 'Manage IT Assets',
                     'manage_consumables' => 'Manage Consumables',
                     'edit_consumable_logs' => 'Edit Consumable Logs',

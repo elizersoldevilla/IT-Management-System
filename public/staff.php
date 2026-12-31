@@ -40,7 +40,8 @@ if (isset($_POST['delete_id'])) {
         $stmt->execute([$id]);
         $user = $stmt->fetch();
 
-        if ($user) {
+        if ($user && (int) $id !== (int) $_SESSION['user_id']
+            && (has_role('admin') || !in_array($user['role'], ['admin', 'supervisor'], true))) {
             $stmt = $pdo->prepare("UPDATE users SET deleted_at = NOW() WHERE id = ?");
             $stmt->execute([$id]);
             log_action($pdo, $_SESSION['user_id'], 'DELETE_USER', "Deleted User: {$user['username']} ({$user['role']})");
@@ -60,7 +61,7 @@ if (isset($_POST['restore_id'])) {
         $stmt->execute([$id]);
         $user = $stmt->fetch();
 
-        if ($user) {
+        if ($user && (has_role('admin') || !in_array($user['role'], ['admin', 'supervisor'], true))) {
             $stmt = $pdo->prepare("UPDATE users SET deleted_at = NULL WHERE id = ?");
             $stmt->execute([$id]);
             log_action($pdo, $_SESSION['user_id'], 'RESTORE_USER', "Restored User: {$user['username']} ({$user['role']})");

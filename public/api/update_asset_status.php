@@ -12,8 +12,14 @@ if (!is_logged_in()) {
     echo json_encode(['success' => false, 'message' => 'Unauthorized']);
     exit;
 }
+if (!has_privilege('manage_assets')) {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'message' => 'Forbidden']);
+    exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
     $data = json_decode(file_get_contents('php://input'), true);
     $asset_id = $data['id'] ?? null;
     $status = $data['status'] ?? null;

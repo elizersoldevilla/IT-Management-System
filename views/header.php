@@ -14,12 +14,7 @@ ob_start();
 require_once __DIR__ . '/../config/database.php';
 
 
-header('X-Frame-Options: DENY');
-header('X-Content-Type-Options: nosniff');
-header('X-XSS-Protection: 1; mode=block');
-header('Referrer-Policy: strict-origin-when-cross-origin');
-header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
-header("Strict-Transport-Security: max-age=31536000; includeSubDomains; preload");
+send_security_headers();
 header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: https://ui-avatars.com https://images.unsplash.com; connect-src 'self';");
 
 
@@ -31,7 +26,9 @@ check_session_timeout(30);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IT Management System</title>
+    <title><?php echo isset($page_title) && $page_title !== '' ? esc($page_title) . ' · IT Management System' : 'IT Management System'; ?></title>
+    <meta name="description" content="TCGH IT Management System — inventory, consumables, stock movements and accountability.">
+    <meta name="robots" content="noindex, nofollow">
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">

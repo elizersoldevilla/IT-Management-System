@@ -19,11 +19,7 @@ if (isset($_SESSION['_timeout_message'])) {
 
 if (is_logged_in() || check_remember_me($pdo)) {
     $_SESSION['show_privacy_notice'] = true;
-    if ($_SESSION['role'] === 'staff') {
-        redirect('my_tickets.php');
-    } else {
-        redirect('dashboard.php');
-    }
+    redirect('dashboard.php');
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -110,11 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                              redirect('settings.php?expired=1');
                          }
 
-                         if ($user['role'] === 'staff') {
-                             redirect('my_tickets.php');
-                         } else {
-                             redirect('dashboard.php');
-                         }
+                         redirect('dashboard.php');
                      }
                 }
             } else {
@@ -151,11 +143,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mfa_code']) && isset(
             redirect('settings.php?expired=1');
         }
 
-        if ($_SESSION['role'] === 'staff') {
-            redirect('my_tickets.php');
-        } else {
-            redirect('dashboard.php');
-        }
+        redirect('dashboard.php');
     } else {
         $error = "Invalid MFA code. Please try again.";
     }
@@ -378,7 +366,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mfa_code']) && isset(
                             </div>
                             <div>
                                 <h5 class="fw-semibold mb-1">Real-time Operations</h5>
-                                <p class="text-secondary small mb-0">Instant ticket updates, asset tracking, and live
+                                <p class="text-secondary small mb-0">Instant stock updates, asset tracking, and live
                                     monitoring.</p>
                             </div>
                         </div>

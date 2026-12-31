@@ -15,10 +15,10 @@ if (empty($filename)) {
 
 $filename = basename($filename);
 
-$secure_dir = __DIR__ . '/../uploads/';
-$filepath = $secure_dir . $filename;
+$secure_dir = realpath(__DIR__ . '/../uploads/');
+$filepath = $secure_dir ? realpath($secure_dir . DIRECTORY_SEPARATOR . $filename) : false;
 
-if (!file_exists($filepath)) {
+if (!$filepath || strpos($filepath, $secure_dir . DIRECTORY_SEPARATOR) !== 0 || !is_file($filepath)) {
     http_response_code(404);
     die("File not found.");
 }
@@ -30,7 +30,8 @@ finfo_close($finfo);
 
 
 header('Content-Type: ' . $mime);
-header('Content-Disposition: inline; filename="' . $filename . '"');
+header('Content-Disposition: attachment; filename="' . $filename . '"');
+header("Content-Security-Policy: sandbox");
 header('Content-Length: ' . filesize($filepath));
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: private, max-age=86400');

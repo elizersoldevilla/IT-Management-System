@@ -16,6 +16,7 @@ $error = '';
 $success = '';
 
 if (isset($_POST['add_category'])) {
+    verify_csrf();
     $name = clean_input($_POST['name']);
     if (empty($name)) {
         $error = "Category name is required.";
@@ -25,12 +26,13 @@ if (isset($_POST['add_category'])) {
             $stmt->execute([$name]);
             $success = "Category added successfully!";
         } catch (PDOException $e) {
-            $error = "Error: " . ($e->getCode() == 23000 ? "Category already exists." : $e->getMessage());
+            $error = $e->getCode() == 23000 ? "Category already exists." : "A database error occurred. Please try again.";
         }
     }
 }
 
 if (isset($_POST['edit_category'])) {
+    verify_csrf();
     $id = $_POST['id'];
     $name = clean_input($_POST['name']);
     if (empty($name)) {
@@ -41,7 +43,7 @@ if (isset($_POST['edit_category'])) {
             $stmt->execute([$name, $id]);
             $success = "Category updated successfully!";
         } catch (PDOException $e) {
-            $error = "Error: " . ($e->getCode() == 23000 ? "Category already exists." : $e->getMessage());
+            $error = $e->getCode() == 23000 ? "Category already exists." : "A database error occurred. Please try again.";
         }
     }
 }
@@ -66,7 +68,7 @@ if (isset($_POST['delete_id'])) {
             }
         }
     } catch (PDOException $e) {
-        $error = "Error: " . $e->getMessage();
+        $error = "A database error occurred. Please try again.";
     }
 }
 
@@ -103,6 +105,7 @@ $categories = $pdo->query("SELECT id, name FROM asset_categories ORDER BY name A
         <div class="glass-panel p-4">
             <h5 class="text-white mb-3">Add New Category</h5>
             <form method="POST">
+        <?php csrf_field(); ?>
                 <div class="mb-3">
                     <label class="form-label text-white-50">Category Name</label>
                     <input type="text" name="name" class="form-control bg-dark text-white border-secondary" required
@@ -149,6 +152,7 @@ $categories = $pdo->query("SELECT id, name FROM asset_categories ORDER BY name A
                                     <form method="POST"
                                         onsubmit="return confirm('Are you sure you want to delete this category?');"
                                         style="display:inline;">
+        <?php csrf_field(); ?>
                                         <?php csrf_field(); ?>
                                         <input type="hidden" name="delete_id" value="<?php echo $cat['id']; ?>">
                                         <button type="submit" class="btn btn-sm btn-icon btn-ghost-danger">
@@ -173,6 +177,7 @@ $categories = $pdo->query("SELECT id, name FROM asset_categories ORDER BY name A
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <form method="POST">
+        <?php csrf_field(); ?>
                 <div class="modal-body">
                     <input type="hidden" name="id" id="edit_id">
                     <div class="mb-3">

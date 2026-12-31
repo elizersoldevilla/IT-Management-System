@@ -56,10 +56,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($serial_number) || empty($category) || empty($brand)) {
         $error = "Required fields missing.";
     } else {
-        try {
-            $vendor_id = !empty($_POST['vendor_id']) ? (int) $_POST['vendor_id'] : null;
-            $stmt = $pdo->prepare("INSERT INTO assets (serial_number, item_name, category, brand, model, purchase_date, warranty_expiry, status, assigned_to, deployment_date, department, location, deployed_by, encoded_by, description, received_by, received_by_user_id, vendor_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-            $stmt->execute([$serial_number, $item_name, $category, $brand, $model, $purchase_date, $warranty_expiry, $status, $assigned_to, $deployment_date, $department, $location, $deployed_by, $encoded_by, $description, $received_by, $received_by_user_id, $vendor_id]);
+        try {            $stmt = $pdo->prepare("INSERT INTO assets (serial_number, item_name, category, brand, model, purchase_date, warranty_expiry, status, assigned_to, deployment_date, department, location, deployed_by, encoded_by, description, received_by, received_by_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt->execute([$serial_number, $item_name, $category, $brand, $model, $purchase_date, $warranty_expiry, $status, $assigned_to, $deployment_date, $department, $location, $deployed_by, $encoded_by, $description, $received_by, $received_by_user_id]);
             $success = "Asset added successfully!";
             log_action($pdo, $_SESSION['user_id'], 'ADD_ASSET', "Added Asset: $item_name ($serial_number)");
             invalidate_dashboard_cache();
@@ -69,7 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($e->getCode() == 23000) {
                 $error = "Serial Number already exists.";
             } else {
-                $error = "Database Error: " . $e->getMessage();
+                error_log("DB error in public/inventory_add.php: " . $e->getMessage()); $error = "A database error occurred. Please try again.";
             }
         }
     }
@@ -135,18 +133,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <option value="<?php echo $user['id']; ?>" <?php echo $user['id'] == $_SESSION['user_id'] ? 'selected' : ''; ?>>
                             <?php echo htmlspecialchars($user['full_name']); ?>
                         </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="mb-3">
-                <label class="block mb-2 font-medium">Vendor / Supplier</label>
-                <select name="vendor_id" class="form-control">
-                    <option value="">-- Select Vendor --</option>
-                    <?php
-                    $vendors_list = $pdo->query("SELECT id, name FROM vendors WHERE deleted_at IS NULL ORDER BY name ASC")->fetchAll();
-                    foreach ($vendors_list as $v):
-                    ?>
-                        <option value="<?php echo $v['id']; ?>"><?php echo htmlspecialchars($v['name']); ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>

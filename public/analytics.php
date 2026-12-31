@@ -10,20 +10,22 @@ $start_date = $_GET['start_date'] ?? date('Y-m-01');
 $end_date = $_GET['end_date'] ?? date('Y-m-d');
 
 $stmt = $pdo->prepare("
-    SELECT DATE_FORMAT(created_at, '%Y-%m') as month, COUNT(*) as count 
-    FROM tickets 
-    WHERE created_at >= :start_date AND created_at <= :end_date
+    SELECT DATE_FORMAT(created_at, '%Y-%m') as month, COUNT(*) as count
+    FROM assets
+    WHERE deleted_at IS NULL AND created_at >= :start_date AND created_at <= :end_date
     GROUP BY month 
     ORDER BY month ASC
 ");
 $stmt->execute(['start_date' => $start_date, 'end_date' => $end_date]);
 $trend_data = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
 
-$status_data = $pdo->query("SELECT status, COUNT(*) as count FROM tickets GROUP BY status")->fetchAll(PDO::FETCH_KEY_PAIR);
+$status_data = $pdo->query("SELECT status, COUNT(*) as count FROM assets WHERE deleted_at IS NULL GROUP BY status")->fetchAll(PDO::FETCH_KEY_PAIR);
 
-$category_data = $pdo->query("SELECT category, COUNT(*) as count FROM tickets GROUP BY category")->fetchAll(PDO::FETCH_KEY_PAIR);
+$category_data = $pdo->query("SELECT COALESCE(NULLIF(category, ''), 'Uncategorized') as category, COUNT(*) as count FROM assets WHERE deleted_at IS NULL GROUP BY category")->fetchAll(PDO::FETCH_KEY_PAIR);
 
-$priority_data = $pdo->query("SELECT priority, COUNT(*) as count FROM tickets GROUP BY priority")->fetchAll(PDO::FETCH_KEY_PAIR);
+$department_data = $pdo->query("SELECT COALESCE(NULLIF(department, ''), 'Unassigned') as department, COUNT(*) as count FROM assets WHERE deleted_at IS NULL GROUP BY department ORDER BY count DESC LIMIT 10")->fetchAll(PDO::FETCH_KEY_PAIR);
+
+$consumables_by_category = $pdo->query("SELECT COALESCE(NULLIF(category, ''), 'Uncategorized') as category, COALESCE(SUM(quantity), 0) as total_quantity FROM consumables GROUP BY category ORDER BY total_quantity DESC")->fetchAll();
 ?>
 
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
@@ -42,7 +44,7 @@ $priority_data = $pdo->query("SELECT priority, COUNT(*) as count FROM tickets GR
 
 <div class="card border-secondary border-opacity-25 shadow-lg mb-4">
     <div class="card-header bg-transparent border-secondary border-opacity-25 py-3">
-        <h5 class="mb-0 text-white fw-bold"><i class="fas fa-chart-line me-2 text-primary"></i>Ticket Volume Trend</h5>
+        <h5 class="mb-0 text-white fw-bold"><i class="fas fa-chart-line me-2 text-primary"></i>Assets Added Trend</h5>
         <span class="text-white-50 small"><?php echo format_date($start_date); ?> to <?php echo format_date($end_date); ?></span>
     </div>
     <div class="card-body p-4">
@@ -68,7 +70,7 @@ $priority_data = $pdo->query("SELECT priority, COUNT(*) as count FROM tickets GR
     <div class="col-lg-4">
         <div class="card border-secondary border-opacity-25 h-100 shadow-lg">
             <div class="card-header bg-transparent border-secondary border-opacity-25">
-                <h6 class="mb-0 text-white">Category Radar</h6>
+                <h6 class="mb-0 text-white">Assets by Category</h6>
             </div>
             <div class="card-body">
                 <div id="categoryChart" style="width: 100%; height: 300px;"></div>
@@ -80,31 +82,55 @@ $priority_data = $pdo->query("SELECT priority, COUNT(*) as count FROM tickets GR
     <div class="col-lg-4">
         <div class="card border-secondary border-opacity-25 h-100 shadow-lg">
             <div class="card-header bg-transparent border-secondary border-opacity-25">
-                <h6 class="mb-0 text-white">Priority Levels</h6>
+                <h6 class="mb-0 text-white">Assets by Department</h6>
             </div>
             <div class="card-body">
-                <div id="priorityChart" style="width: 100%; height: 300px;"></div>
+                <div id="departmentChart" style="width: 100%; height: 300px;"></div>
             </div>
         </div>
     </div>
 </div>
 
 
+<div class="card border-secondary border-opacity-25 shadow-lg mt-4">
+    <div class="card-header bg-transparent border-secondary border-opacity-25 py-3">
+        <h5 class="mb-0 text-white fw-bold"><i class="fas fa-fill-drip me-2 text-info"></i>Consumable Stock by Category</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead><tr><th class="ps-4">Category</th><th class="text-end pe-4">Units in Stock</th></tr></thead>
+                <tbody>
+                    <?php foreach ($consumables_by_category as $row): ?>
+                    <tr>
+                        <td class="ps-4 text-white"><?php echo esc($row['category']); ?></td>
+                        <td class="text-end pe-4 text-white-50"><?php echo (int) $row['total_quantity']; ?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                    <?php if (empty($consumables_by_category)): ?>
+                    <tr><td colspan="2" class="text-center py-4 text-muted">No consumables recorded.</td></tr>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
 
 <script>
     // --- Data ---
-    const trendKeys = <?php echo json_encode(array_keys($trend_data)); ?>;
-    const trendValues = <?php echo json_encode(array_values($trend_data)); ?>;
+    const trendKeys = <?php echo json_encode(array_keys($trend_data), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+    const trendValues = <?php echo json_encode(array_values($trend_data), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
 
-    const statusData = <?php echo json_encode(array_map(function($k, $v){ return ['name'=>$k, 'value'=>$v]; }, array_keys($status_data), array_values($status_data))); ?>;
+    const statusData = <?php echo json_encode(array_map(function($k, $v){ return ['name'=>$k, 'value'=>$v]; }, array_keys($status_data), array_values($status_data)), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
     
-    const categoryKeys = <?php echo json_encode(array_keys($category_data)); ?>;
-    const categoryValues = <?php echo json_encode(array_values($category_data)); ?>;
+    const categoryKeys = <?php echo json_encode(array_keys($category_data), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+    const categoryValues = <?php echo json_encode(array_values($category_data), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
     const maxCategory = Math.max(...categoryValues, 10); // For Radar Axis
 
-    const priorityKeys = <?php echo json_encode(array_keys($priority_data)); ?>;
-    const priorityValues = <?php echo json_encode(array_values($priority_data)); ?>;
+    const departmentKeys = <?php echo json_encode(array_keys($department_data), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+    const departmentValues = <?php echo json_encode(array_values($department_data), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
 
 
     // --- 1. Main Trend Chart (Animated Line) ---
@@ -129,7 +155,7 @@ $priority_data = $pdo->query("SELECT priority, COUNT(*) as count FROM tickets GR
             splitLine: { lineStyle: { color: '#333' } }
         },
         series: [{
-            name: 'Tickets',
+            name: 'Assets Added',
             type: 'line',
             smooth: true, // Curved line
             symbol: 'circle',
@@ -197,7 +223,7 @@ $priority_data = $pdo->query("SELECT priority, COUNT(*) as count FROM tickets GR
             type: 'radar',
             data: [{
                 value: categoryValues,
-                name: 'Ticket Counts',
+                name: 'Asset Counts',
                 areaStyle: { color: 'rgba(255, 193, 7, 0.5)' },
                 lineStyle: { type: 'dashed' }
             }],
@@ -205,16 +231,16 @@ $priority_data = $pdo->query("SELECT priority, COUNT(*) as count FROM tickets GR
         }]
     });
 
-    // --- 4. Priority Chart (Pictorial Bar / Animated Bar) ---
-    const priorityChart = echarts.init(document.getElementById('priorityChart'), 'dark');
-    priorityChart.setOption({
+    // --- 4. Department Chart (Animated Bar) ---
+    const departmentChart = echarts.init(document.getElementById('departmentChart'), 'dark');
+    departmentChart.setOption({
         backgroundColor: 'transparent',
         tooltip: { trigger: 'axis' },
         grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-        xAxis: { type: 'category', data: priorityKeys, axisLabel: { color: '#ccc' } },
+        xAxis: { type: 'category', data: departmentKeys, axisLabel: { color: '#ccc', rotate: 30 } },
         yAxis: { type: 'value', axisLabel: { color: '#ccc' }, splitLine: { lineStyle: { color: '#333' } } },
         series: [{
-            data: priorityValues,
+            data: departmentValues,
             type: 'bar', // Using Bar for clarity, but animating it
             showBackground: true,
             backgroundStyle: { color: 'rgba(180, 180, 180, 0.2)' },
@@ -234,7 +260,7 @@ $priority_data = $pdo->query("SELECT priority, COUNT(*) as count FROM tickets GR
         trendChart.resize();
         statusChart.resize();
         categoryChart.resize();
-        priorityChart.resize();
+        departmentChart.resize();
     });
 </script>
 

@@ -3,7 +3,7 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/functions.php';
 
 $secret = $_GET['secret'] ?? '';
-if ($secret !== CRON_SECRET) {
+if (CRON_SECRET === '' || !is_string($secret) || !hash_equals(CRON_SECRET, $secret)) {
     http_response_code(403);
     echo json_encode(['error' => 'Forbidden']);
     exit;
@@ -32,7 +32,7 @@ try {
     $upcoming = $pdo->prepare("
         SELECT a.id, a.item_name, a.serial_number, a.accountability_due_date, u.full_name, u.email
         FROM assets a
-        JOIN users u ON a.received_by = u.id
+        JOIN users u ON a.received_by_user_id = u.id
         WHERE a.deleted_at IS NULL 
         AND a.accountability_due_date IS NOT NULL
         AND a.accountability_due_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY)
@@ -58,7 +58,7 @@ try {
     $overdue = $pdo->prepare("
         SELECT a.id, a.item_name, a.serial_number, a.accountability_due_date, u.full_name, u.email
         FROM assets a
-        JOIN users u ON a.received_by = u.id
+        JOIN users u ON a.received_by_user_id = u.id
         WHERE a.deleted_at IS NULL 
         AND a.accountability_due_date IS NOT NULL
         AND a.accountability_due_date < CURDATE()
@@ -84,5 +84,6 @@ try {
 
     echo "Accountability reminders sent: $reminders_sent\n";
 } catch (Exception $e) {
-    echo "Error: " . $e->getMessage() . "\n";
+    error_log('Cron error: ' . $e->getMessage());
+    echo "Error: internal error\n";
 }

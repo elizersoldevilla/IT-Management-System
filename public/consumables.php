@@ -291,8 +291,6 @@ $consumables = $stmt->fetchAll();
                     <th class="py-3 text-white-50 text-uppercase small fw-bold">Category</th>
                     <th class="py-3 text-white-50 text-uppercase small fw-bold">Compatibility</th>
                     <th class="py-3 text-white-50 text-uppercase small fw-bold text-center">Stock</th>
-                    <th class="py-3 text-white-50 text-uppercase small fw-bold text-end">Unit Cost</th>
-                    <th class="py-3 text-white-50 text-uppercase small fw-bold text-end">Total Value</th>
                     <th class="py-3 text-white-50 text-uppercase small fw-bold">Location</th>
                     <th class="pe-4 py-3 text-end text-white-50 text-uppercase small fw-bold">Actions</th>
                 </tr>
@@ -326,12 +324,6 @@ $consumables = $stmt->fetchAll();
                             <?php if ($lowStock): ?>
                                 <span class="badge bg-danger text-uppercase" style="font-size: 0.6rem;">Low Stock</span>
                             <?php endif; ?>
-                        </td>
-                        <td class="py-3 text-end">
-                            <span class="text-white-50 small"><?php echo $item['unit_cost'] ? '₱' . number_format($item['unit_cost'], 2) : 'N/A'; ?></span>
-                        </td>
-                        <td class="py-3 text-end">
-                            <span class="text-white fw-medium"><?php echo $item['unit_cost'] ? '₱' . number_format($item['total_value'] ?? ($item['quantity'] * $item['unit_cost']), 2) : 'N/A'; ?></span>
                         </td>
                         <td class="py-3">
                             <span class="text-white-50 small"><?php echo htmlspecialchars($item['location'] ?: 'N/A'); ?></span>
@@ -473,7 +465,7 @@ if ($can_manage) {
                         </div>
                         <div class="col-6">
                             <label class="form-label text-white-50 small text-uppercase fw-bold">Remarks</label>
-                            <input type="text" name="remarks" class="form-control bg-dark border-secondary text-white" placeholder="Supplier, PO number, etc.">
+                            <input type="text" name="remarks" class="form-control bg-dark border-secondary text-white" placeholder="PO number, remarks, etc.">
                         </div>
                     </div>
                     <?php if ($can_manage): ?>

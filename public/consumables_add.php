@@ -17,9 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $model_compatibility = clean_input($_POST['model_compatibility']);
     $quantity = (int)$_POST['quantity'];
     $min_quantity = (int)$_POST['min_quantity'];
-    $unit = clean_input($_POST['unit']);
-    $unit_cost = !empty($_POST['unit_cost']) ? (float) $_POST['unit_cost'] : null;
-    $location = clean_input($_POST['location']);
+    $unit = clean_input($_POST['unit']);    $location = clean_input($_POST['location']);
     $remarks = clean_input($_POST['remarks']);
 
     if (empty($item_name) || empty($category)) {
@@ -27,8 +25,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         try {
             $pdo->beginTransaction();
-            $stmt = $pdo->prepare("INSERT INTO consumables (item_name, category, brand, model_compatibility, quantity, min_quantity, unit, unit_cost, location, remarks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-            $stmt->execute([$item_name, $category, $brand, $model_compatibility, $quantity, $min_quantity, $unit, $unit_cost, $location, $remarks]);
+            $stmt = $pdo->prepare("INSERT INTO consumables (item_name, category, brand, model_compatibility, quantity, min_quantity, unit, location, remarks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt->execute([$item_name, $category, $brand, $model_compatibility, $quantity, $min_quantity, $unit, $location, $remarks]);
             $consumable_id = (int)$pdo->lastInsertId();
 
             if ((int)$quantity > 0) {
@@ -91,10 +89,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="col-md-6">
                 <label class="form-label text-white-50 small text-uppercase fw-bold">Unit</label>
                 <input type="text" name="unit" class="form-control bg-dark text-white border-secondary border-opacity-25" value="Piece" placeholder="e.g. Piece, Bottle, Box">
-            </div>
-            <div class="col-md-6">
-                <label class="form-label text-white-50 small text-uppercase fw-bold">Unit Cost (₱)</label>
-                <input type="number" step="0.01" name="unit_cost" class="form-control bg-dark text-white border-secondary border-opacity-25" placeholder="0.00">
             </div>
             <div class="col-md-6">
                 <label class="form-label text-white-50 small text-uppercase fw-bold">Initial Quantity</label>

@@ -43,3 +43,10 @@
     Order Allow,Deny
     Deny from all
 </FilesMatch>
+
+# --- Added hardening: never serve repo/runtime internals ---
+Options -Indexes
+RedirectMatch 404 ^/(\.git|config|includes|views|database|scripts|backups|cache|logs|uploads)(/|$)
+<FilesMatch "(composer\.(json|lock)|\.env\.example)$">
+    Require all denied
+</FilesMatch>
