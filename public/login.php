@@ -156,6 +156,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mfa_code']) && isset(
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - IT Management System</title>
+    <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
         rel="stylesheet">
@@ -166,8 +167,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mfa_code']) && isset(
 
     <style>
         :root {
-            --primary: #3b82f6;
-            --primary-dark: #2563eb;
+            --primary: #00B5C5;
+            --primary-dark: #007E8C;
+            --accent: #ED1C24;
             --secondary: #64748b;
             --dark-bg: #0f172a;
             --glass-bg: rgba(30, 41, 59, 0.4);
@@ -249,7 +251,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mfa_code']) && isset(
         .form-floating>.form-control:focus {
             background: rgba(30, 41, 59, 0.8);
             border-color: var(--primary);
-            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1), 0 0 20px rgba(59, 130, 246, 0.2);
+            box-shadow: 0 0 0 4px rgba(0, 181, 197, 0.1), 0 0 20px rgba(0, 181, 197, 0.2);
             transform: scale(1.02);
         }
 
@@ -258,13 +260,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mfa_code']) && isset(
         }
 
         .btn-primary-glow {
-            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            background: linear-gradient(135deg, var(--primary-dark) 0%, #005A64 100%);
             border: 0;
             padding: 1rem;
             border-radius: 0.75rem;
             font-weight: 600;
             letter-spacing: 0.5px;
-            box-shadow: 0 10px 20px -5px rgba(59, 130, 246, 0.4);
+            box-shadow: 0 10px 20px -5px rgba(0, 181, 197, 0.4);
             transition: all 0.3s ease;
             position: relative;
             overflow: hidden;
@@ -272,7 +274,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mfa_code']) && isset(
 
         .btn-primary-glow:hover {
             transform: translateY(-2px);
-            box-shadow: 0 15px 30px -5px rgba(59, 130, 246, 0.5);
+            box-shadow: 0 15px 30px -5px rgba(0, 181, 197, 0.5);
         }
 
         .btn-primary-glow::after {
@@ -308,7 +310,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mfa_code']) && isset(
         .feature-item:hover {
             transform: translateX(10px);
             background: rgba(255, 255, 255, 0.05);
-            border-color: rgba(59, 130, 246, 0.3);
+            border-color: rgba(0, 181, 197, 0.3);
         }
 
         @media (max-width: 992px) {
@@ -325,6 +327,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mfa_code']) && isset(
                 height: 100%;
             }
         }
+
+        /* TCGH branding overrides (these pages do not load style.css) */
+        .text-primary { color: #00B5C5 !important; }
+        .bg-primary { background-color: rgba(0, 181, 197, var(--bs-bg-opacity, 1)) !important; }
+        .border-primary { border-color: rgba(0, 181, 197, var(--bs-border-opacity, 1)) !important; }
+        .text-info { color: #33C9D6 !important; }
+        .bg-danger { background-color: rgba(237, 28, 36, var(--bs-bg-opacity, 1)) !important; }
+        .text-danger { color: #FF8A8F !important; }
+        a { color: #33C9D6; }
+        a:hover { color: #7AE7F2; }
+        .feature-item { border-left: 3px solid #ED1C24; }
     </style>
 </head>
 
@@ -336,9 +349,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mfa_code']) && isset(
         <div class="brand-panel">
             <div class="brand-content px-5">
                 <div class="mb-5">
-                    <div
-                        class="d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10 p-3 rounded-4 mb-4 border border-primary border-opacity-25 shadow-[0_0_30px_rgba(59,130,246,0.3)]">
-                        <i class="fas fa-cube fa-2x text-primary"></i>
+                    <div class="d-inline-block bg-white rounded-4 p-3 mb-4"
+                        style="box-shadow: 0 0 0 1px rgba(237,28,36,0.35), 0 10px 30px rgba(0,181,197,0.25);">
+                        <img src="assets/images/tcgh-logo.svg" alt="Taguig City General Hospital"
+                            width="150" height="196" style="display:block; height:auto;">
                     </div>
                     <h1 class="display-4 fw-bold mb-3 ls-tight">Manage IT with <br><span
                             class="text-primary text-glowable">Confidence</span></h1>
@@ -349,7 +363,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mfa_code']) && isset(
                 <div class="row g-3">
                     <div class="col-lg-10">
                         <div class="feature-item">
-                            <div class="bg-blue-500 bg-opacity-20 p-2 rounded-circle text-primary">
+                            <div class="bg-primary bg-opacity-20 p-2 rounded-circle text-primary">
                                 <i class="fas fa-shield-alt fa-fw"></i>
                             </div>
                             <div>
@@ -361,7 +375,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mfa_code']) && isset(
                     </div>
                     <div class="col-lg-10">
                         <div class="feature-item">
-                            <div class="bg-purple-500 bg-opacity-20 p-2 rounded-circle text-info">
+                            <div class="bg-danger bg-opacity-20 p-2 rounded-circle text-info">
                                 <i class="fas fa-bolt fa-fw"></i>
                             </div>
                             <div>
@@ -376,9 +390,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mfa_code']) && isset(
                 <div class="mt-auto pt-5">
                     <div class="d-flex align-items-center gap-3">
                         <div class="d-flex position-relative">
-                            <img src="https://ui-avatars.com/api/?name=Admin&background=0D8ABC&color=fff"
+                            <img src="https://ui-avatars.com/api/?name=Admin&background=00B5C5&color=fff"
                                 class="rounded-circle border border-2 border-dark" width="40" alt="">
-                            <img src="https://ui-avatars.com/api/?name=Staff&background=6366f1&color=fff"
+                            <img src="https://ui-avatars.com/api/?name=Staff&background=ED1C24&color=fff"
                                 class="rounded-circle border border-2 border-dark" width="40" alt=""
                                 style="margin-left: -10px">
                             <img src="https://ui-avatars.com/api/?name=User&background=10b981&color=fff"
@@ -398,6 +412,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mfa_code']) && isset(
             <div class="login-card" data-tilt data-tilt-max="5" data-tilt-speed="400" data-tilt-glare
                 data-tilt-max-glare="0.2">
                 <div class="text-center mb-5">
+                    <div class="d-lg-none d-inline-block bg-white rounded-4 p-2 mb-3"
+                        style="box-shadow: 0 0 0 1px rgba(237,28,36,0.35), 0 8px 24px rgba(0,181,197,0.25);">
+                        <img src="assets/images/tcgh-logo.svg" alt="Taguig City General Hospital"
+                            width="92" height="120" style="display:block; height:auto;">
+                    </div>
                     <h2 class="h3 fw-bold mb-2">Welcome Back</h2>
                     <p class="text-secondary">Please sign in to your dashboard</p>
                 </div>
@@ -487,7 +506,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mfa_code']) && isset(
                     minWidth: 200.00,
                     scale: 1.00,
                     scaleMobile: 1.00,
-                    color: 0x3b82f6,
+                    color: 0x00b5c5,
                     backgroundColor: 0x0f172a,
                     points: 12.00,
                     maxDistance: 22.00,

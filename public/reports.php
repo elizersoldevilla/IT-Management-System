@@ -216,13 +216,14 @@ $assets_by_department = $pdo->query("
     const departmentLabels = <?php echo json_encode(array_column($assets_by_department, 'department'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
     const departmentValues = <?php echo json_encode(array_column($assets_by_department, 'asset_count'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
 
-    const colorPalette = ['#0d6efd', '#6610f2', '#6f42c1', '#d63384', '#dc3545', '#fd7e14', '#ffc107', '#198754', '#20c997', '#0dcaf0'];
+    const colorPalette = ['#00B5C5', '#ED1C24', '#33C9D6', '#FF7A7F', '#007E8C', '#F59E0B', '#10B981', '#94A3B8'];
 
     // --- Charts ---
 
     // 1. Category (Pie)
     const categoryChart = echarts.init(document.getElementById('categoryChart'), 'dark', {renderer: 'canvas'});
     const categoryOption = {
+        color: ['#00B5C5', '#ED1C24', '#33C9D6', '#FF7A7F', '#007E8C', '#F59E0B', '#10B981', '#94A3B8'],
         backgroundColor: 'transparent',
         tooltip: { trigger: 'item', formatter: '{a} <br/>{b}: {c} ({d}%)' },
         legend: { top: 'bottom', textStyle: { color: '#ccc' } },
@@ -322,7 +323,7 @@ $assets_by_department = $pdo->query("
             itemStyle: {
                 color: {
                     type: 'linear', x: 0, y: 0, x2: 1, y2: 0,
-                    colorStops: [{ offset: 0, color: '#20c997' }, { offset: 1, color: '#198754' }]
+                    colorStops: [{ offset: 0, color: '#00B5C5' }, { offset: 1, color: '#007E8C' }]
                 },
                 borderRadius: [0, 5, 5, 0]
             }

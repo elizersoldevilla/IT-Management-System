@@ -232,6 +232,7 @@ $top_items = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
     // --- Category Chart ---
     const categoryChart = echarts.init(document.getElementById('categoryChart'), 'dark');
     categoryChart.setOption({
+        color: ['#00B5C5', '#ED1C24', '#33C9D6', '#FF7A7F', '#007E8C', '#F59E0B', '#10B981', '#94A3B8'],
         backgroundColor: 'transparent',
         tooltip: { trigger: 'item' },
             series: [{
@@ -255,7 +256,7 @@ $top_items = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
             name: 'Issued Qty',
             type: 'bar',
             data: <?php echo json_encode(array_column($dept_data, 'count')); ?>,
-            itemStyle: { color: '#198754', borderRadius: [0, 5, 5, 0], cursor: 'pointer' }
+            itemStyle: { color: '#00B5C5', borderRadius: [0, 5, 5, 0], cursor: 'pointer' }
         }]
     });
 
@@ -269,7 +270,7 @@ $top_items = $stmt->fetchAll(PDO::FETCH_KEY_PAIR);
         series: [{
             data: <?php echo json_encode(array_values($top_items)); ?>,
             type: 'bar',
-            itemStyle: { color: '#ffc107', borderRadius: [5, 5, 0, 0], cursor: 'pointer' }
+            itemStyle: { color: '#ED1C24', borderRadius: [5, 5, 0, 0], cursor: 'pointer' }
         }]
     });
 

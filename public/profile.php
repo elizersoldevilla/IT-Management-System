@@ -107,7 +107,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['mfa_action'])) {
 
 
 <div class="position-relative mb-5">
-    <div class="profile-cover rounded-4 overflow-hidden" style="height: 200px; background: linear-gradient(135deg, #3B82F6 0%, #8B5CF6 100%);">
+    <div class="profile-cover rounded-4 overflow-hidden" style="height: 200px; background: linear-gradient(135deg, #00B5C5 0%, #ED1C24 100%);">
         <div class="position-absolute w-100 h-100" style="background: url('assets/img/grid.svg') center/cover opacity-20;"></div>
     </div>
     

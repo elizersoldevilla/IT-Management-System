@@ -141,8 +141,8 @@ $history = $stmt->fetchAll();
             </h5>
 
             <div class="text-center py-3">
-                <div class="avatar-circle mx-auto mb-3 bg-gradient-to-br from-blue-500 to-purple-600 rounded-circle d-flex align-items-center justify-content-center text-white display-6 fw-bold shadow-lg"
-                    style="width: 80px; height: 80px;">
+                <div class="avatar-circle mx-auto mb-3 bg-gradient-to-br  rounded-circle d-flex align-items-center justify-content-center text-white display-6 fw-bold shadow-lg"
+                    style="width: 80px; height: 80px; background: linear-gradient(135deg, #00B5C5 0%, #ED1C24 100%);">
                     <?php echo $asset['encoder_name'] ? substr($asset['encoder_name'], 0, 1) : '?'; ?>
                 </div>
                 <?php if ($asset['encoder_name']): ?>

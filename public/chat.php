@@ -81,7 +81,7 @@ if (!has_role('admin') && !has_role('supervisor') && !has_role('technician')) {
     }
 
     .message-bubble-me {
-        background: #0084FF; /* Messenger Blue */
+        background: #007E8C; /* TCGH teal (darkened for white text) */
         color: white;
         border-radius: 18px 18px 4px 18px; /* Classic bubble shape */
         box-shadow: 0 1px 2px rgba(0,0,0,0.1);

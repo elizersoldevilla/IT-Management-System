@@ -37,6 +37,7 @@ $qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=" . urle
 
 <head>
     <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
     <title>Asset QR Code - <?php echo htmlspecialchars($asset['serial_number']); ?></title>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -62,11 +63,11 @@ $qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=" . urle
         .logo-container {
             margin-bottom: 25px;
             padding-bottom: 20px;
-            border-bottom: 2px solid #000;
+            border-bottom: 3px solid #00B5C5;
         }
 
         .hospital-logo {
-            max-width: 600px;
+            max-width: 220px;
             height: auto;
         }
 
@@ -91,7 +92,7 @@ $qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=" . urle
             font-size: 22px;
             line-height: 2.5;
             color: #000;
-            border-top: 5px solid #000;
+            border-top: 5px solid #ED1C24;
             padding-top: 35px;
         }
 
@@ -171,7 +172,7 @@ $qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=" . urle
 <body>
     <div id="capture" class="qr-card">
         <div class="logo-container">
-            <img src="assets/images/TGH.png" alt="Hospital Logo" class="hospital-logo"
+            <img src="assets/images/tcgh-logo.svg" alt="Taguig City General Hospital" class="hospital-logo"
                 crossorigin="anonymous">
         </div>
         <img src="<?php echo $qrUrl; ?>" alt="QR Code" class="qr-image" crossorigin="anonymous">

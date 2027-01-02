@@ -99,6 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Verify Your Email - IT Management System</title>
+    <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -108,8 +109,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
     <style>
         :root {
-            --primary: #3b82f6;
-            --primary-dark: #2563eb;
+            --primary: #00B5C5;
+            --primary-dark: #007E8C;
+            --accent: #ED1C24;
             --secondary: #64748b;
             --dark-bg: #0f172a;
             --glass-bg: rgba(30, 41, 59, 0.4);
@@ -167,7 +169,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         .form-floating > .form-control:focus {
             background: rgba(30, 41, 59, 0.8);
             border-color: var(--primary);
-            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1), 0 0 20px rgba(59, 130, 246, 0.2);
+            box-shadow: 0 0 0 4px rgba(0, 181, 197, 0.1), 0 0 20px rgba(0, 181, 197, 0.2);
             transform: scale(1.02);
         }
 
@@ -176,13 +178,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         .btn-primary-glow {
-            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            background: linear-gradient(135deg, var(--primary-dark) 0%, #005A64 100%);
             border: 0;
             padding: 1rem;
             border-radius: 0.75rem;
             font-weight: 600;
             letter-spacing: 0.5px;
-            box-shadow: 0 10px 20px -5px rgba(59, 130, 246, 0.4);
+            box-shadow: 0 10px 20px -5px rgba(0, 181, 197, 0.4);
             transition: all 0.3s ease;
             position: relative;
             overflow: hidden;
@@ -190,8 +192,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         .btn-primary-glow:hover {
             transform: translateY(-2px);
-            box-shadow: 0 15px 30px -5px rgba(59, 130, 246, 0.5);
+            box-shadow: 0 15px 30px -5px rgba(0, 181, 197, 0.5);
         }
+
+        /* TCGH branding overrides (these pages do not load style.css) */
+        .text-primary { color: #00B5C5 !important; }
+        .bg-primary { background-color: rgba(0, 181, 197, var(--bs-bg-opacity, 1)) !important; }
+        .border-primary { border-color: rgba(0, 181, 197, var(--bs-border-opacity, 1)) !important; }
+        .text-info { color: #33C9D6 !important; }
+        .bg-danger { background-color: rgba(237, 28, 36, var(--bs-bg-opacity, 1)) !important; }
+        .text-danger { color: #FF8A8F !important; }
+        a { color: #33C9D6; }
+        a:hover { color: #7AE7F2; }
+        .feature-item { border-left: 3px solid #ED1C24; }
     </style>
 </head>
 <body>
@@ -201,7 +214,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <div class="login-panel">
     <div class="login-card" data-tilt data-tilt-max="5" data-tilt-speed="400" data-tilt-glare data-tilt-max-glare="0.2">
         <div class="text-center mb-5">
-            <div class="d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10 p-3 rounded-circle mb-4 border border-primary border-opacity-25 shadow-[0_0_30px_rgba(59,130,246,0.3)]">
+            <div class="d-inline-block bg-white rounded-4 p-2 mb-3" style="box-shadow: 0 0 0 1px rgba(237,28,36,0.35), 0 8px 24px rgba(0,181,197,0.25);"><img src="assets/images/tcgh-logo-icon.svg" alt="Taguig City General Hospital" width="56" height="56" style="display:block;"></div>
+            <div class="d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10 p-3 rounded-circle mb-4 border border-primary border-opacity-25 shadow-[0_0_30px_rgba(0, 181, 197,0.3)]">
                 <i class="fas fa-shield-alt fa-2x text-primary"></i>
             </div>
             <h2 class="h3 fw-bold mb-2">Verify Your Email</h2>
@@ -276,7 +290,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 minWidth: 200.00,
                 scale: 1.00,
                 scaleMobile: 1.00,
-                color: 0x3b82f6,
+                color: 0x00b5c5,
                 backgroundColor: 0x0f172a,
                 points: 12.00,
                 maxDistance: 22.00,

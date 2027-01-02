@@ -1,25 +1,36 @@
 
 
 :root {
-    
+    /* Taguig City General Hospital brand palette (color guide) */
+    --tcgh-teal: #00B5C5;
+    --tcgh-teal-rgb: 0, 181, 197;
+    --tcgh-red: #ED1C24;
+    --tcgh-red-rgb: 237, 28, 36;
+    /* Darkened teal variants: only where white/small text needs contrast */
+    --tcgh-teal-dark: #007E8C;
+    --tcgh-teal-darker: #006B77;
+    --tcgh-teal-light: #33C9D6;
+
     --bs-body-bg: #0B1120;
     
     --bs-body-color: #E2E8F0;
     
 
     
-    --bs-primary: #3B82F6;
+    --bs-primary: #00B5C5;
     
-    --bs-primary-rgb: 59, 130, 246;
+    --bs-primary-rgb: 0, 181, 197;
     --bs-secondary: #64748B;
     
     --bs-success: #10B981;
     
-    --bs-info: #0EA5E9;
+    --bs-info: #00B5C5;
     
     --bs-warning: #F59E0B;
     
-    --bs-danger: #EF4444;
+    --bs-danger: #ED1C24;
+    --bs-danger-rgb: 237, 28, 36;
+    --bs-info-rgb: 0, 181, 197;
     
 
     
@@ -35,8 +46,8 @@
     --bs-card-border-color: #374151;
     
     --bs-border-color: #374151;
-    --bs-link-color: #60A5FA;
-    --bs-link-hover-color: #93C5FD;
+    --bs-link-color: #33C9D6;
+    --bs-link-hover-color: #7AE7F2;
 }
 
 
@@ -72,7 +83,7 @@ h6 {
     flex-direction: column;
     width: 0;
     
-    background: radial-gradient(circle at top right, #1e293b 0%, #0b1120 40%);
+    background: radial-gradient(circle at top right, rgba(0, 181, 197, 0.14) 0%, #0b1120 45%);
 }
 
 
@@ -130,9 +141,9 @@ h6 {
 }
 
 .nav-link.active {
-    background: rgba(59, 130, 246, 0.15) !important;
-    color: #60A5FA !important;
-    box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.2);
+    background: rgba(0, 181, 197, 0.15) !important;
+    color: #33C9D6 !important;
+    box-shadow: 0 0 0 1px rgba(0, 181, 197, 0.2);
 }
 
 .nav-link.active::before {
@@ -143,7 +154,7 @@ h6 {
     transform: translateY(-50%);
     width: 3px;
     height: 16px;
-    background: #3B82F6;
+    background: #00B5C5;
     border-radius: 0 4px 4px 0;
 }
 
@@ -227,8 +238,8 @@ h6 {
 
 .stat-card:hover {
     transform: translateY(-4px);
-    box-shadow: 0 15px 30px -5px rgba(0, 0, 0, 0.5), 0 0 10px rgba(59, 130, 246, 0.2);
-    border-color: rgba(59, 130, 246, 0.4);
+    box-shadow: 0 15px 30px -5px rgba(0, 0, 0, 0.5), 0 0 10px rgba(0, 181, 197, 0.2);
+    border-color: rgba(0, 181, 197, 0.4);
 }
 
 .stat-icon {
@@ -241,7 +252,7 @@ h6 {
     font-size: 1.25rem;
     background: rgba(255, 255, 255, 0.05);
     backdrop-filter: blur(4px);
-    box-shadow: 0 0 15px rgba(59, 130, 246, 0.1);
+    box-shadow: 0 0 15px rgba(0, 181, 197, 0.1);
 }
 
 
@@ -287,8 +298,8 @@ h6 {
 .form-control:focus,
 .form-select:focus {
     background-color: #0F172A;
-    border-color: #3B82F6;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15), 0 0 15px rgba(59, 130, 246, 0.2);
+    border-color: #00B5C5;
+    box-shadow: 0 0 0 3px rgba(0, 181, 197, 0.15), 0 0 15px rgba(0, 181, 197, 0.2);
     color: white;
 }
 
@@ -322,10 +333,10 @@ h6 {
 }
 
 .badge.bg-info {
-    background: rgba(14, 165, 233, 0.1) !important;
-    color: #38BDF8 !important;
-    border-color: rgba(14, 165, 233, 0.2);
-    box-shadow: 0 0 10px rgba(14, 165, 233, 0.1);
+    background: rgba(0, 181, 197, 0.1) !important;
+    color: #33C9D6 !important;
+    border-color: rgba(0, 181, 197, 0.2);
+    box-shadow: 0 0 10px rgba(0, 181, 197, 0.1);
 }
 
 
@@ -389,8 +400,8 @@ h6 {
     height: 100%;
     border-radius: 50%;
     border: 2px solid transparent;
-    border-top-color: #3B82F6;
-    border-bottom-color: #0EA5E9;
+    border-top-color: #00B5C5;
+    border-bottom-color: #00B5C5;
     animation: cyber-spin 1.5s linear infinite;
 }
 
@@ -403,17 +414,17 @@ h6 {
     bottom: 10px;
     border-radius: 50%;
     border: 2px solid transparent;
-    border-left-color: #10B981;
-    border-right-color: #6366F1;
+    border-left-color: #ED1C24;
+    border-right-color: #ED1C24;
     animation: cyber-spin 2s cubic-bezier(0.4, 0, 0.2, 1) infinite reverse;
 }
 
 .cyber-inner {
     width: 60px;
     height: 60px;
-    background: radial-gradient(circle, rgba(59, 130, 246, 0.2) 0%, transparent 70%);
+    background: radial-gradient(circle, rgba(0, 181, 197, 0.2) 0%, transparent 70%);
     border-radius: 50%;
-    box-shadow: 0 0 20px rgba(59, 130, 246, 0.4);
+    box-shadow: 0 0 20px rgba(0, 181, 197, 0.4);
     animation: cyber-pulse 2s ease-in-out infinite;
 }
 
@@ -427,7 +438,7 @@ h6 {
 }
 
 .loader-text span {
-    color: #3B82F6;
+    color: #00B5C5;
     animation: text-glitch 1s infinite alternate;
 }
 
@@ -458,12 +469,12 @@ h6 {
 @keyframes text-glitch {
     0% {
         opacity: 0.8;
-        text-shadow: 0 0 2px #3B82F6;
+        text-shadow: 0 0 2px #00B5C5;
     }
 
     100% {
         opacity: 1;
-        text-shadow: 0 0 10px #3B82F6, 0 0 20px #3B82F6;
+        text-shadow: 0 0 10px #00B5C5, 0 0 20px #00B5C5;
     }
 }
 
@@ -583,14 +594,14 @@ h6 {
 
 .btn-ghost-primary {
     background: transparent;
-    color: #60A5FA;
+    color: #33C9D6;
     border: 1px solid transparent;
 }
 
 .btn-ghost-primary:hover {
-    background: rgba(59, 130, 246, 0.15);
-    color: #93C5FD;
-    border-color: rgba(59, 130, 246, 0.3);
+    background: rgba(0, 181, 197, 0.15);
+    color: #7AE7F2;
+    border-color: rgba(0, 181, 197, 0.3);
 }
 
 .btn-ghost-danger {
@@ -618,7 +629,7 @@ h6 {
 }
 
 .hover-bg-primary:hover {
-    background: rgba(59, 130, 246, 0.15) !important;
+    background: rgba(0, 181, 197, 0.15) !important;
 }
 
 .hover-bg-danger:hover {
@@ -676,4 +687,215 @@ h6 {
 
 .cursor-pointer {
     cursor: pointer;
+}
+
+/* ============================================================
+   TCGH branding overrides (Taguig City General Hospital)
+   Teal #00B5C5 primary, Red #ED1C24 accent.
+   Bootstrap component colors are hardcoded in bootstrap.min.css,
+   so they are re-pointed here. Darkened teal is used only where
+   white button text needs contrast on the fill.
+   ============================================================ */
+
+/* Sidebar brand / hospital logo */
+.sidebar-header {
+    height: auto;
+    min-height: 76px;
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 2px solid rgba(0, 181, 197, 0.35);
+}
+.tcgh-logo-tile {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    background: #fff;
+    border-radius: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    box-shadow: 0 0 0 1px rgba(237, 28, 36, 0.35), 0 4px 14px rgba(0, 181, 197, 0.25);
+}
+.tcgh-logo-tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.tcgh-brand-name {
+    line-height: 1.15;
+}
+.tcgh-brand-sub {
+    display: block;
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--tcgh-teal-light);
+    margin-top: 2px;
+}
+
+/* Active nav: teal tint + red brand bar */
+.nav-link.active {
+    background: rgba(0, 181, 197, 0.16) !important;
+    color: #5EE6F2 !important;
+    box-shadow: 0 0 0 1px rgba(0, 181, 197, 0.3);
+}
+.nav-link.active::before {
+    background: var(--tcgh-red);
+    width: 4px;
+}
+
+/* Primary buttons / utilities */
+.btn-primary {
+    --bs-btn-bg: var(--tcgh-teal-dark);
+    --bs-btn-border-color: var(--tcgh-teal-dark);
+    --bs-btn-hover-bg: var(--tcgh-teal-darker);
+    --bs-btn-hover-border-color: var(--tcgh-teal-darker);
+    --bs-btn-active-bg: #005A64;
+    --bs-btn-active-border-color: #005A64;
+    --bs-btn-disabled-bg: var(--tcgh-teal-dark);
+    --bs-btn-disabled-border-color: var(--tcgh-teal-dark);
+    --bs-btn-color: #fff;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-active-color: #fff;
+}
+.btn-outline-primary {
+    --bs-btn-color: var(--tcgh-teal-light);
+    --bs-btn-border-color: var(--tcgh-teal);
+    --bs-btn-hover-bg: var(--tcgh-teal-dark);
+    --bs-btn-hover-border-color: var(--tcgh-teal-dark);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-active-bg: var(--tcgh-teal-darker);
+    --bs-btn-active-border-color: var(--tcgh-teal-darker);
+    --bs-btn-active-color: #fff;
+}
+.bg-primary { background-color: rgba(0, 181, 197, var(--bs-bg-opacity, 1)) !important; }
+.text-primary { color: rgba(0, 181, 197, var(--bs-text-opacity, 1)) !important; }
+.border-primary { border-color: rgba(0, 181, 197, var(--bs-border-opacity, 1)) !important; }
+.bg-info { background-color: rgba(0, 181, 197, var(--bs-bg-opacity, 1)) !important; }
+.text-info { color: var(--tcgh-teal-light) !important; }
+.border-info { border-color: rgba(0, 181, 197, var(--bs-border-opacity, 1)) !important; }
+.btn-info {
+    --bs-btn-bg: var(--tcgh-teal-dark);
+    --bs-btn-border-color: var(--tcgh-teal-dark);
+    --bs-btn-hover-bg: var(--tcgh-teal-darker);
+    --bs-btn-hover-border-color: var(--tcgh-teal-darker);
+    --bs-btn-color: #fff;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-active-color: #fff;
+}
+/* Danger/delete: deeper red so it reads as destructive, distinct from brand accent */
+.btn-danger {
+    --bs-btn-bg: #C11119;
+    --bs-btn-border-color: #C11119;
+    --bs-btn-hover-bg: #A30E15;
+    --bs-btn-hover-border-color: #A30E15;
+    --bs-btn-active-bg: #8F0C12;
+    --bs-btn-active-border-color: #8F0C12;
+    --bs-btn-color: #fff;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-active-color: #fff;
+}
+.text-danger { color: #FF8A8F !important; }
+.bg-danger { background-color: rgba(237, 28, 36, var(--bs-bg-opacity, 1)) !important; }
+.border-danger { border-color: rgba(237, 28, 36, var(--bs-border-opacity, 1)) !important; }
+.alert-danger {
+    --bs-alert-bg: rgba(237, 28, 36, 0.12);
+    --bs-alert-border-color: rgba(237, 28, 36, 0.35);
+    --bs-alert-color: #FFB3B7;
+}
+.alert-info {
+    --bs-alert-bg: rgba(0, 181, 197, 0.12);
+    --bs-alert-border-color: rgba(0, 181, 197, 0.35);
+    --bs-alert-color: #8CECF5;
+}
+
+/* Badges */
+.badge.bg-primary {
+    background: rgba(0, 181, 197, 0.14) !important;
+    color: #5EE6F2 !important;
+    border-color: rgba(0, 181, 197, 0.35);
+}
+.badge.bg-info {
+    background: rgba(0, 181, 197, 0.12) !important;
+    color: #5EE6F2 !important;
+    border-color: rgba(0, 181, 197, 0.3);
+}
+.badge.bg-danger {
+    background: rgba(237, 28, 36, 0.12) !important;
+    color: #FF8A8F !important;
+    border-color: rgba(237, 28, 36, 0.35);
+}
+
+/* Links, focus, selection, progress, pagination, pills, checks */
+a { color: var(--tcgh-teal-light); }
+a:hover { color: #7AE7F2; }
+::selection { background: rgba(0, 181, 197, 0.45); color: #fff; }
+:focus-visible { outline: 2px solid var(--tcgh-teal); outline-offset: 2px; }
+.form-check-input:checked {
+    background-color: var(--tcgh-teal-dark);
+    border-color: var(--tcgh-teal-dark);
+}
+.form-check-input:focus {
+    border-color: var(--tcgh-teal);
+    box-shadow: 0 0 0 0.25rem rgba(0, 181, 197, 0.25);
+}
+.progress-bar { background-color: var(--tcgh-teal); }
+.page-link { color: var(--tcgh-teal-light); }
+.page-link:hover, .page-link:focus { color: #7AE7F2; box-shadow: 0 0 0 0.25rem rgba(0, 181, 197, 0.25); }
+.page-item.active .page-link {
+    background-color: var(--tcgh-teal-dark);
+    border-color: var(--tcgh-teal-dark);
+    color: #fff;
+}
+.nav-pills .nav-link.active, .nav-tabs .nav-link.active {
+    background-color: rgba(0, 181, 197, 0.16) !important;
+    color: #5EE6F2 !important;
+    border-color: rgba(0, 181, 197, 0.35) !important;
+}
+.dropdown-item.active, .dropdown-item:active {
+    background-color: var(--tcgh-teal-dark);
+    color: #fff;
+}
+.list-group-item.active {
+    background-color: var(--tcgh-teal-dark);
+    border-color: var(--tcgh-teal-dark);
+}
+
+/* Stat cards: red-to-teal brand line on top */
+.stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--tcgh-red), var(--tcgh-teal));
+    z-index: 1;
+}
+.btn-outline-info {
+    --bs-btn-color: var(--tcgh-teal-light);
+    --bs-btn-border-color: var(--tcgh-teal);
+    --bs-btn-hover-bg: var(--tcgh-teal-dark);
+    --bs-btn-hover-border-color: var(--tcgh-teal-dark);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-active-bg: var(--tcgh-teal-darker);
+    --bs-btn-active-border-color: var(--tcgh-teal-darker);
+    --bs-btn-active-color: #fff;
+}
+.btn-outline-danger {
+    --bs-btn-color: #FF8A8F;
+    --bs-btn-border-color: var(--tcgh-red);
+    --bs-btn-hover-bg: #C11119;
+    --bs-btn-hover-border-color: #C11119;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-active-bg: #A30E15;
+    --bs-btn-active-border-color: #A30E15;
+    --bs-btn-active-color: #fff;
+}
+.alert-primary {
+    --bs-alert-bg: rgba(0, 181, 197, 0.12);
+    --bs-alert-border-color: rgba(0, 181, 197, 0.35);
+    --bs-alert-color: #8CECF5;
 }

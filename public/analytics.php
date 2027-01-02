@@ -161,12 +161,12 @@ $consumables_by_category = $pdo->query("SELECT COALESCE(NULLIF(category, ''), 'U
             symbol: 'circle',
             symbolSize: 8,
             sampling: 'average',
-            itemStyle: { color: '#0dcaf0' },
+            itemStyle: { color: '#00B5C5' },
             // Area Gradient
             areaStyle: {
                 color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                    { offset: 0, color: 'rgba(13, 202, 240, 0.5)' },
-                    { offset: 1, color: 'rgba(13, 202, 240, 0.0)' }
+                    { offset: 0, color: 'rgba(0, 181, 197, 0.5)' },
+                    { offset: 1, color: 'rgba(0, 181, 197, 0.0)' }
                 ])
             },
             data: trendValues,
@@ -181,6 +181,7 @@ $consumables_by_category = $pdo->query("SELECT COALESCE(NULLIF(category, ''), 'U
     // --- 2. Status Chart (Donut with Animation) ---
     const statusChart = echarts.init(document.getElementById('statusChart'), 'dark');
     statusChart.setOption({
+        color: ['#00B5C5', '#ED1C24', '#33C9D6', '#FF7A7F', '#007E8C', '#F59E0B', '#10B981', '#94A3B8'],
         backgroundColor: 'transparent',
         tooltip: { trigger: 'item' },
         legend: { bottom: '0%', left: 'center', textStyle: { color: '#aaa' } },
@@ -211,7 +212,7 @@ $consumables_by_category = $pdo->query("SELECT COALESCE(NULLIF(category, ''), 'U
             shape: 'circle',
             splitArea: {
                 areaStyle: {
-                    color: ['rgba(114, 172, 209, 0.2)', 'rgba(114, 172, 209, 0.4)', 'rgba(114, 172, 209, 0.6)'],
+                    color: ['rgba(0, 181, 197, 0.08)', 'rgba(0, 181, 197, 0.16)', 'rgba(0, 181, 197, 0.24)'],
                     shadowColor: 'rgba(0, 0, 0, 0.3)',
                     shadowBlur: 10
                 }
@@ -224,7 +225,7 @@ $consumables_by_category = $pdo->query("SELECT COALESCE(NULLIF(category, ''), 'U
             data: [{
                 value: categoryValues,
                 name: 'Asset Counts',
-                areaStyle: { color: 'rgba(255, 193, 7, 0.5)' },
+                areaStyle: { color: 'rgba(237, 28, 36, 0.35)' },
                 lineStyle: { type: 'dashed' }
             }],
             animationDuration: 1500
@@ -246,9 +247,9 @@ $consumables_by_category = $pdo->query("SELECT COALESCE(NULLIF(category, ''), 'U
             backgroundStyle: { color: 'rgba(180, 180, 180, 0.2)' },
             itemStyle: {
                 color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                    { offset: 0, color: '#83bff6' },
-                    { offset: 0.5, color: '#188df0' },
-                    { offset: 1, color: '#188df0' }
+                    { offset: 0, color: '#33C9D6' },
+                    { offset: 0.5, color: '#00B5C5' },
+                    { offset: 1, color: '#007E8C' }
                 ])
             },
             animationDelay: function (idx) { return idx * 100 + 1000; } // Delay start

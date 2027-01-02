@@ -311,3 +311,17 @@ body {
         opacity: 1;
     }
 }
+
+/* TCGH branding (Taguig City General Hospital): teal #00B5C5, red #ED1C24 */
+:root {
+    --tcgh-teal: #00B5C5;
+    --tcgh-red: #ED1C24;
+    --tcgh-teal-light: #33C9D6;
+}
+.breadcrumb-item a:hover { color: var(--tcgh-teal-light); }
+.breadcrumb-item.active { color: var(--tcgh-teal-light); }
+.glass-card:hover { border-color: rgba(0, 181, 197, 0.35); }
+.page-header h1 { border-left: 4px solid var(--tcgh-red); padding-left: 0.75rem; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(0, 181, 197, 0.35); }
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(0, 181, 197, 0.55); }
+.toast { border-left: 3px solid var(--tcgh-teal); }

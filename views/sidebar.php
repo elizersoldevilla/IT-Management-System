@@ -1,11 +1,14 @@
 <aside class="sidebar d-flex flex-column flex-shrink-0">
     <div class="sidebar-header justify-content-between">
         <a href="dashboard.php" class="d-flex align-items-center text-white text-decoration-none">
-            <div class="bg-primary rounded-3 d-flex align-items-center justify-content-center me-3"
-                style="width: 36px; height: 36px; box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);">
-                <i class="fas fa-network-wired fa-sm text-white"></i>
-            </div>
-            <span class="fs-5 fw-bold tracking-tight">IT System</span>
+            <span class="tcgh-logo-tile me-3">
+                <img src="<?php echo asset_url('assets/images/tcgh-logo-icon.svg'); ?>"
+                    alt="Taguig City General Hospital" width="40" height="40">
+            </span>
+            <span class="tcgh-brand-name">
+                <span class="fs-5 fw-bold tracking-tight">IT System</span>
+                <span class="tcgh-brand-sub">Taguig City General Hospital</span>
+            </span>
         </a>
         <button class="btn btn-icon btn-sm btn-ghost-secondary d-md-none text-white opacity-50" id="sidebarClose">
             <i class="fas fa-times"></i>
@@ -225,7 +228,7 @@
             <a href="#"
                 class="d-flex align-items-center text-white text-decoration-none dropdown-toggle px-2 py-1 rounded hover-bg-light-10"
                 id="dropdownUser1" data-bs-toggle="dropdown" aria-expanded="false">
-                <div class="avatar-circle bg-gradient-to-br from-blue-500 to-indigo-600 rounded-circle d-flex align-items-center justify-content-center text-white fw-bold me-2"
+                <div class="avatar-circle bg-gradient-to-br  rounded-circle d-flex align-items-center justify-content-center text-white fw-bold me-2"
                     style="width: 32px; height: 32px; background: var(--bs-primary);">
                     <?php echo substr($_SESSION['full_name'] ?? 'U', 0, 1); ?>
                 </div>
